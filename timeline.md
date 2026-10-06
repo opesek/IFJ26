@@ -1,12 +1,19 @@
-6.10 - Schuze
-    Rozdeleni prace
-        A. Frydek - Lexer, Dynstring
-        J. Kundrat - Expression, Sym table
-        O. Pesek - Semantic
-        M. Vrnak - Parser
-    
-    Urceni deadlinu prototypu 12.10
+# Schuze – 6. 10. 2026
 
-    Tvorba timeline
+## Rozdeleni prace
 
-    Brainstorming procesu
+| Clen       | Ukol                   |
+|------------|------------------------|
+| A. Frydek  | Lexer, Dynstring       |
+| J. Kundrat | Expression, Symtable   |
+| O. Pesek   | Semantic               |
+| M. Vrnak   | Parser                 |
+
+## Deadline prototypu
+
+- **12. 10. 2026**
+
+## Dalsi body
+
+- Tvorba timeline
+- Brainstorming procesu
