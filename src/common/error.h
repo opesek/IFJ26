@@ -1,0 +1,24 @@
+/**
+ * 
+ * File: lexer.h
+ * Author: Matyáš Vrňák, Adam Frýdek, Odřej Pešek, Július Kundrát
+ * Reviewer: Matyáš Vrňák, Adam Frýdek, Odřej Pešek, Július Kundrát
+ * Date: 06.10.26
+ * 
+ * Description: 
+ * 
+ */
+
+
+ /*
+ 
+    Zdde budou errory a verejna funkce na volani
+
+ */
+
+ typedef enum{
+    ERR_NONE
+ } error_t;
+
+
+void error_exit(int line, int col, char* msg, error_t err); // later change char* to dynstring
