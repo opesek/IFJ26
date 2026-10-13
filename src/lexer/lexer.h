@@ -9,6 +9,8 @@
  * 
  */
 
+#include "token.h"
+
 int get_token(token_struct *token, int cur_x, int cur_y);
  
  /*
