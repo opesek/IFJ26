@@ -3,13 +3,13 @@
  * File: lexer.h
  * Author: Adam Frýdek
  * Reviewer: Matyáš Vrňák
- * Date: 06.10.26
+ * Date: 12.10.26
  * 
  * Description: 
  * 
  */
 
-
+int get_token(token_struct *token, int cur_x, int cur_y);
  
  /*
  
