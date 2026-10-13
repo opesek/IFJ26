@@ -13,7 +13,17 @@ typedef enum {
    T_DEF, T_DO, T_DOUBLE, T_ELSE, T_IF, T_IMPORT, 
    T_INT, T_RETURN, T_STRING, T_THEN, T_UNIT, T_VAL, 
    T_VAR, T_WHILE, T_BOOLEAN, T_CASE, T_CLASS, 
-   T_EXTENSION, T_LIST, T_MATCH, T_TYPE
+   T_EXTENSION, T_FOR, T_LIST, T_MATCH, T_TYPE,
+   T_ADD, T_SUB,
+   T_MUL, T_DIV,
+   T_LT, T_GT,
+   T_LE, T_GE,
+   T_EQ, T_NEQ,
+   T_LPAR, T_RPAR,
+   T_ID,
+   T_INTLIT, T_DLIT, T_STRLIT,
+   T_COL, T_COMMA, T_EOL, T_EOF,
+   T_INDENT
 } token_type;
 
 const char *keywords[] = {
