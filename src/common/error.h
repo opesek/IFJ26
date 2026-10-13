@@ -1,9 +1,9 @@
 /**
  * 
- * File: lexer.h
+ * File: error.h
  * Author: Matyáš Vrňák, Adam Frýdek, Odřej Pešek, Július Kundrát
  * Reviewer: Matyáš Vrňák, Adam Frýdek, Odřej Pešek, Július Kundrát
- * Date: 06.10.26
+ * Date: 10.10.26
  * 
  * Description: 
  * 
@@ -17,7 +17,8 @@
  */
 
  typedef enum{
-    ERR_NONE
+   OK = 0,
+   INTER_ERROR = 99
  } error_t;
 
 
