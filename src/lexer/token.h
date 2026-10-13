@@ -10,10 +10,10 @@
  */
 
 typedef enum {
-   DEF, DO, DOUBLE, ELSE, IF, IMPORT, 
-   INT, RETURN, STRING, THEN, UNIT, VAL, 
-   VAR, WHILE, BOOLEAN, CASE, CLASS, 
-   EXTENSION, LIST, MATCH, TYPE
+   T_DEF, T_DO, T_DOUBLE, T_ELSE, T_IF, T_IMPORT, 
+   T_INT, T_RETURN, T_STRING, T_THEN, T_UNIT, T_VAL, 
+   T_VAR, T_WHILE, T_BOOLEAN, T_CASE, T_CLASS, 
+   T_EXTENSION, T_LIST, T_MATCH, T_TYPE
 } token_type;
 
 const char *keywords[] = {
