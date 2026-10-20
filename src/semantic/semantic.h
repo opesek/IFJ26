@@ -9,10 +9,12 @@
  * 
  */
 
+#ifndef SEMANTIC_H
+#define SEMANTIC_H
 
+#include "parser.h"
+#include "symtable.h"
 
- /*
- 
-    Verejne funkce co bude volat parser
- 
- */
+void semantic_analyze(AstNode *program_root, SymTable *global_func_table);
+
+#endif

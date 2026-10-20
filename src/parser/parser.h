@@ -8,3 +8,14 @@
  * Description: 
  * 
  */
+
+#ifndef PARSER_H
+#define PARSER_H
+
+#include "ast.h"
+
+/// @brief Parses the input program and returns the AST representation
+/// @return Pointer to the root of the AST (AST_PROGRAM)
+AstNode* parse_program(void);
+
+#endif

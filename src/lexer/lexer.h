@@ -9,12 +9,17 @@
  * 
  */
 
+#ifndef LEXER_H
+#define LEXER_H
+
 #include "token.h"
 
-int get_token(token_struct *token, int cur_x, int cur_y);
+int get_token(TokenType *token, int cur_x, int cur_y);
  
  /*
  
     Zde bude verejna funkce na get_token co si budou volat jine funkce
  
  */
+
+#endif
