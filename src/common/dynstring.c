@@ -14,7 +14,7 @@
 
 
  /* For dynamic inicalization of string structure */
- int dyn_init(dyn_struct *s){
+ int dyn_init(DynString *s){
 
     s->str_len = 0;
     s->str = malloc(1);
@@ -31,7 +31,7 @@
  }
 
 /* Function for appending into a dynamic string structure */
- int dyn_append(dyn_struct *s, char new_char){
+ int dyn_append(DynString *s, char new_char){
 
     char *temp_str = realloc(s->str, s->str_len+2);
 
@@ -50,7 +50,7 @@
  }
 
  /* For freeing dynamic string structure  */
- int dyn_free(dyn_struct *s){
+ int dyn_free(DynString *s){
     s->str_len = 0;
     free(s->str);
     s->str = NULL;
