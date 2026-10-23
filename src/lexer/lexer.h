@@ -14,12 +14,6 @@
 
 #include "token.h"
 
-int get_token(TokenType *token, int cur_x, int cur_y);
- 
- /*
- 
-    Zde bude verejna funkce na get_token co si budou volat jine funkce
- 
- */
+int get_token(Token *token);
 
 #endif
