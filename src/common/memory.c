@@ -29,7 +29,7 @@ void *mem_alloc(size_t size) {
     // Allocate memory for the block header and the requested size
     MemBlock *block = calloc(1, sizeof(MemBlock) + size);
     if (block == NULL) {
-        error_fatal(ERR_INTERNAL, 0, "Zlyhala alokacia pamate (Out of memory)");
+        error_exit(-1, -1, "Memory Allocation Failed", ERR_INTERNAL);
     }
 
     // Link the new block at the start of the DLL
