@@ -17,6 +17,19 @@
 #include "ast.h"
 #include "memory.h"
 
+// ----- Forward Declarations -----
+static AstNode* parse_equality(Token* cur_token);
+static AstNode* parse_comparison(Token* cur_token);
+static AstNode* parse_term(Token* cur_token);
+static AstNode* parse_factor(Token* cur_token);
+static AstNode* parse_unary(Token* cur_token);
+static AstNode* parse_primary(Token* cur_token);
+
+static AstNode* new_binary(AstNode* left, TokenType op, AstNode* right);
+static AstNode* new_unary(TokenType op, AstNode* right);
+static AstNode* new_literal(Token* token);
+static AstNode* new_identifier(Token* token);
+
 AstNode* parse_expression(Token* cur_token){
     return parse_equality(cur_token);
 }
