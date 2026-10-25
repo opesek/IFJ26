@@ -28,7 +28,7 @@ typedef enum {
    T_EOL, T_EOF, T_INDENT, T_DEDENT
 } TokenType;
 
-const char *keywords[] = {
+static const char *keywords[] = {
    "def", "do", "Double", "else", "if", "import",
    "Int", "return", "String", "then", "Unit", "val",
    "var", "while", "Boolean", "case", "class",
@@ -44,8 +44,8 @@ typedef struct {
    union {
       int int_val;
       double double_val;
-      DynString *str_val;
-   } val
+      char* str_val;
+   } val;
 } Token;
 
 #endif
