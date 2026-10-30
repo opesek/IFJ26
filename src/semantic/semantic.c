@@ -1,17 +1,130 @@
 /**
- * 
+ *
  * File: semantic.c
  * Author: Ondřej Pešek
  * Reviewer: Július Kundrát
  * Date: 06.10.26
- * 
- * Description: 
- * 
+ *
+ * Description:
+ *
  */
 
+/*
 
- /*
- 
-    Semantic bude resit variably aspol. Vzdy parser bude volat a semantic bude resit variable scope, scope, definici, pouziti pred deklaraci aspol, nekompatibilni operandy
- 
- */
+   Semantic bude resit variably aspol. Vzdy parser bude volat a semantic bude resit variable scope, scope, definici, pouziti pred deklaraci aspol, nekompatibilni operandy
+
+*/
+#include "semantic.h"
+#include "../common/error.h"
+
+
+// Projde seznam parametru a vrati jejich pocet
+int semantic_parametr_count(AstNodeList *params)
+{
+   int count = 0;
+   while (params != NULL)
+   {
+      count++;
+      params = params->next;
+   }
+   return count;
+}
+// Z uzlu jednoho parametru precte jeho deklarovany tip
+DataType semantic_type(AstNode *type)
+{
+   if (type == NULL)
+   {
+      error_exit(-1, -1, "Chybi uzel parametru", ERR_INTERNAL);
+      return DT_UNKNOWN;
+   }
+
+   // zjisti jestli parser uklada parametr jako AST_DECL!!!!!!!
+   if (type->kind != AST_DECL)
+   {
+      error_exit(type->line, -1, "Ocekavan parametr jako AST_DECL", ERR_INTERNAL);
+      return DT_UNKNOWN;
+   }
+   return type->data.decl.declared_type;
+}
+
+static void semantic_register_functions(AstNodeList *functions, SymTable *table)
+{
+
+   AstNodeList *current = functions;
+
+   while (current != NULL)
+   {
+      AstNode *function = current->node;
+      // Overeni uzlu funkce
+      if (function == NULL)
+      {
+         error_exit(-1, -1, "Chybi uzel funkce", ERR_INTERNAL);
+      }
+
+      if (function->kind != AST_FUNCTION)
+      {
+         error_exit(function->line, -1, "Ocekavan uzel funkce", ERR_INTERNAL);
+      }
+      // Ziskani a kontrola jmena
+      char *name = function->data.function.name;
+
+      if (name == NULL)
+      {
+         error_exit(function->line, -1, "Chybi jmeno funkce", ERR_INTERNAL);
+      }
+
+      if (symtable_search(table, name) != NULL)
+      {
+         error_exit(function->line, -1, "Redefinice funkce", ERR_SEM_REDEF);
+      }
+
+      // Priprava zaznamu o funkci
+      SymbolData symbol = {0};
+      symbol.kind = SYM_FUNC;
+      symbol.key = name;
+      symbol.data_type = function->data.function.ret_type;
+      symbol.type_known = (symbol.data_type != DT_UNKNOWN);
+      symbol.func_ast_node = function;
+      // Pocet parametru
+      symbol.param_count = semantic_parametr_count(function->data.function.params);
+
+      // Pamet pro pole typu parametru
+      if (symbol.param_count > 0)
+      {
+         symbol.param_types = mem_alloc(symbol.param_count * (sizeof(DataType)));
+      }
+
+      AstNodeList *param = function->data.function.params;
+
+      for (int i = 0; i < symbol.param_count; i++)
+      {
+         symbol.param_types[i] = semantic_type(param->node);
+         param = param->next;
+      }
+      // lozeni pripraveneho zaznamu do tabulky
+      if (!symtable_insert(table, name, symbol))
+      {
+         error_exit(function->line, -1, "Redefinice funkce", ERR_SEM_REDEF);
+      }
+
+      current = current->next;
+   }
+}
+
+
+//Overi koren AST vytvori globalni tabulku a zaregitruje funkce
+void semantic_analyze(AstNode *program_root)
+{
+   if (program_root == NULL)
+   {
+      error_exit(-1, -1, "Chybi AST programu", ERR_INTERNAL);
+   }
+   if (program_root->kind != AST_PROGRAM)
+   {
+      error_exit(-1, -1, "Kořen AST není  program", ERR_INTERNAL);
+   }
+
+   SymTable *global_func_table = symtable_init();
+   semantic_register_functions(program_root->data.program.funcs, global_func_table);
+}
+

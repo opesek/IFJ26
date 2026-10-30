@@ -9,8 +9,8 @@
  * 
  */
 
-#ifndef SEMANTIC_H
-#define SEMANTIC_H
+#ifndef IFJ26_SEMANTIC_H
+#define IFJ26_SEMANTIC_H
 
 #include "parser.h"
 #include "symtable.h"
