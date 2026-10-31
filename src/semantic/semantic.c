@@ -44,6 +44,9 @@ DataType semantic_type(AstNode *type)
       error_exit(type->line, -1, "Ocekavan parametr jako AST_DECL", ERR_INTERNAL);
       return DT_UNKNOWN;
    }
+   if(type->data.decl.name ==NULL){
+      error_exit(type->line,-1,"CHybí jmeno parametru", ERR_INTERNAL);
+   }
    return type->data.decl.declared_type;
 }
 
@@ -128,3 +131,41 @@ void semantic_analyze(AstNode *program_root)
    semantic_register_functions(program_root->data.program.funcs, global_func_table);
 }
 
+
+// Vrati typ literalu
+static DataType semantic_AST_to_sem_type(AstNode* node)
+{
+    if (node == NULL)
+    {
+        error_exit(-1, -1, "Chybi uzel literálu", ERR_INTERNAL);
+    }
+
+    switch (node->kind)
+    {
+    case AST_LIT_INT:
+        return DT_INT;
+
+    case AST_LIT_DOUBLE:
+        return DT_DOUBLE;
+
+    case AST_LIT_STRING:
+        return DT_STRING;
+
+    case AST_LIT_UNIT:
+        return DT_UNIT;
+
+    default:
+        error_exit(node->line, -1, "Ocekavan literal", ERR_INTERNAL);
+        return DT_UNKNOWN;
+    }
+}
+
+bool semantic_can_assign(DataType target, DataType source)
+{
+    if (target == DT_UNKNOWN || source == DT_UNKNOWN)
+    {
+        return false;
+    }
+
+    return target == source;
+}
