@@ -17,7 +17,6 @@
 #include "semantic.h"
 #include "../common/error.h"
 
-
 // Projde seznam parametru a vrati jejich pocet
 int semantic_parametr_count(AstNodeList *params)
 {
@@ -44,8 +43,9 @@ DataType semantic_type(AstNode *type)
       error_exit(type->line, -1, "Ocekavan parametr jako AST_DECL", ERR_INTERNAL);
       return DT_UNKNOWN;
    }
-   if(type->data.decl.name ==NULL){
-      error_exit(type->line,-1,"CHybí jmeno parametru", ERR_INTERNAL);
+   if (type->data.decl.name == NULL)
+   {
+      error_exit(type->line, -1, "CHybí jmeno parametru", ERR_INTERNAL);
    }
    return type->data.decl.declared_type;
 }
@@ -114,8 +114,7 @@ static void semantic_register_functions(AstNodeList *functions, SymTable *table)
    }
 }
 
-
-//Overi koren AST vytvori globalni tabulku a zaregitruje funkce
+// Overi koren AST vytvori globalni tabulku a zaregitruje funkce
 void semantic_analyze(AstNode *program_root)
 {
    if (program_root == NULL)
@@ -131,41 +130,113 @@ void semantic_analyze(AstNode *program_root)
    semantic_register_functions(program_root->data.program.funcs, global_func_table);
 }
 
-
 // Vrati typ literalu
-static DataType semantic_AST_to_sem_type(AstNode* node)
+static DataType semantic_AST_to_sem_type(AstNode *node)
 {
-    if (node == NULL)
-    {
-        error_exit(-1, -1, "Chybi uzel literálu", ERR_INTERNAL);
-    }
+   if (node == NULL)
+   {
+      error_exit(-1, -1, "Chybi uzel literálu", ERR_INTERNAL);
+   }
 
-    switch (node->kind)
-    {
-    case AST_LIT_INT:
-        return DT_INT;
+   switch (node->kind)
+   {
+   case AST_LIT_INT:
+      return DT_INT;
 
-    case AST_LIT_DOUBLE:
-        return DT_DOUBLE;
+   case AST_LIT_DOUBLE:
+      return DT_DOUBLE;
 
-    case AST_LIT_STRING:
-        return DT_STRING;
+   case AST_LIT_STRING:
+      return DT_STRING;
 
-    case AST_LIT_UNIT:
-        return DT_UNIT;
+   case AST_LIT_UNIT:
+      return DT_UNIT;
 
-    default:
-        error_exit(node->line, -1, "Ocekavan literal", ERR_INTERNAL);
-        return DT_UNKNOWN;
-    }
+   default:
+      error_exit(node->line, -1, "Ocekavan literal", ERR_INTERNAL);
+      return DT_UNKNOWN;
+   }
 }
-
+// Overi, zda lze typ source priradit do typu target
+//Dodelat!!!!!!!
 bool semantic_can_assign(DataType target, DataType source)
 {
-    if (target == DT_UNKNOWN || source == DT_UNKNOWN)
-    {
-        return false;
-    }
+   if (target == DT_UNKNOWN || source == DT_UNKNOWN)
+   {
+      return false;
+   }
 
-    return target == source;
+   return target == source;
+}
+
+
+DataType semantic_expesion(AstNode *node)
+{
+   if (node == NULL)
+   {
+      error_exit(-1, -1, "Chybi uzel vyrazu", ERR_INTERNAL);
+      return DT_UNKNOWN;
+   }
+   switch (node->kind)
+   {
+   case AST_LIT_INT:
+   case AST_LIT_DOUBLE:
+   case AST_LIT_STRING:
+   case AST_LIT_UNIT:
+      return semantic_AST_to_sem_type(node);
+
+   default:
+      // Dodelat-Promenne operace a volani funkci
+      return DT_UNKNOWN;
+   }
+}
+
+void semantic_check_declaration(AstNode *node, ScopeStack *scopes)
+{
+   if (node == NULL || scopes == NULL)
+   {
+      error_exit(node->line, -1, "Chybi uzel deklarace nebo rozsahy promennych", ERR_INTERNAL);
+   }
+   if (node->kind != AST_DECL)
+   {
+      error_exit(node->line, -1, "Ocekavan uzel deklarace", ERR_INTERNAL);
+      return;
+   }
+   if (node->data.decl.name == NULL)
+   {
+      error_exit(node->line, -1, "Chzbí jmeno proměné", ERR_INTERNAL);
+      return;
+   }
+
+   DataType target = node->data.decl.declared_type;
+   AstNode *expression = node->data.decl.init_expr;
+   DataType source = semantic_expesion(expression);
+
+   if (source == DT_UNKNOWN)
+   {
+      // Dodelat
+      return;
+   }
+
+   if (target == DT_UNKNOWN)
+   {
+      target = source;
+   }
+   if (!semantic_can_assign(target, source))
+   {
+
+      error_exit(node->line, -1, "chyba v typu", ERR_SEM_TYPE);
+   }
+   // Priprava zaznamu o promenne.
+   SymbolData symbol = {0};
+   symbol.kind = SYM_VAR;
+   symbol.key = node->data.decl.name;
+   symbol.data_type = target;
+   symbol.type_known = true;
+   symbol.is_mutable = node->data.decl.is_mutable;
+
+   if (!scopestack_insert_current(scopes, symbol.key, symbol))
+   {
+      error_exit(node->line, -1, "Redefinice promenne v aktualnim rozsahu", ERR_SEM_REDEF);
+   }
 }
