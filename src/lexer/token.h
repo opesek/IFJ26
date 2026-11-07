@@ -26,7 +26,7 @@ typedef enum {
    T_ID,
    T_INTLIT, T_DLIT, T_STRLIT, T_ULIT,
    T_EOL, T_EOF, T_INDENT, T_DEDENT
-} TokenType;
+} TokenType_t;
 
 static const char *keywords[] = {
    "def", "do", "Double", "else", "if", "import",
@@ -37,15 +37,16 @@ static const char *keywords[] = {
 
 typedef struct {
    TokenType type;
-   char *token_string;
+   char *token_string; // returned by lexer
    int pos_x; // pozice na řádku
    int pos_y; // číslo řádku
    int token_length;
    union {
       int int_val;
       double double_val;
-      char* str_val;
+      char* str_val;  // if string allocated by lexer
+      bool bool_val;
    } val;
-} Token;
+} Token_t;
 
 #endif
