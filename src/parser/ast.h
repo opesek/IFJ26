@@ -62,7 +62,7 @@ typedef struct AstNodeList {
 
 struct AstNode {
     AstNodeKind_t kind;
-    int line;
+    int x, y;
 
     union {
         struct { 
