@@ -67,6 +67,7 @@ struct AstNode {
     union {
         struct { 
             AstNodeList_t *funcs;
+            AstNodeList_t *imports;
         } program;
 
         struct{
@@ -126,7 +127,7 @@ struct AstNode {
 
         // AST_BIN_OP / AST_UN_OP
         struct {
-            TokenType op;
+            TokenType_t op;
             AstNode_t *left;
             AstNode_t *right;           // NULL for unary operator
         } expr;
