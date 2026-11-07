@@ -16,6 +16,6 @@
 
 /// @brief Parses the input program and returns the AST representation
 /// @return Pointer to the root of the AST (AST_PROGRAM)
-AstNode* parse_program(void);
+AstNode_t* parse_program(void);
 
 #endif
