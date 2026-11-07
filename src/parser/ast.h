@@ -34,6 +34,7 @@ typedef enum {
 
 typedef enum {
     AST_PROGRAM,
+    AST_IMPORT,
     AST_FUNCTION,
     AST_BLOCK,
     AST_DECL,
@@ -68,6 +69,15 @@ struct AstNode {
             AstNodeList_t *funcs;
             AstNodeList_t *decls;
         } program;
+
+        struct{
+            char *name;
+        } import;
+
+        struct { 
+            AstNodeList_t *funcs;
+            AstNodeList_t *decls;
+        } block;
 
         // AST_FUNC
         struct {
