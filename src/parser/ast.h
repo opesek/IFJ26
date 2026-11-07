@@ -13,6 +13,7 @@
 #define AST_H
 
 #include <stdbool.h>
+#include "token.h"
 
 typedef enum {
     DT_UNKNOWN,
