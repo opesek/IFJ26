@@ -2,7 +2,7 @@
  * 
  * File: ast.h
  * Author: Julius Kundrat
- * Reviewer: Adam Frýdek, Ondřej Pešek, Július Kundrát
+ * Reviewer: Matyas Vrnak, Adam Frýdek, Ondřej Pešek, Július Kundrát
  * Date: 19.10.26
  * 
  * Description: 
