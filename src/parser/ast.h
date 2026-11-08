@@ -159,10 +159,9 @@ AstNode_t* ast_new_node(AstNodeKind_t kind, int pos_x, int pos_y);
 /// @return Pointer to the newly created AST node list
 AstNodeList_t* ast_new_list();
 
-/// @brief Appends an AST node to the end of an AST node list
+/// @brief Appends an AST node to either unpopulated node or links a new list to the end of AstNodeList_t, also check if its NULL and makes a new list at the beginning
 /// @param list Pointer to the pointer of the AST node list
 /// @param node Pointer to the AST node to be appended
 void ast_list_append(AstNodeList_t** list, AstNode_t* node);
-// check if .node is null if yes populate it, if not go to the end of the linked list and populate it
 
 #endif
