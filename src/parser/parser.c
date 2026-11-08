@@ -269,13 +269,12 @@ static void parse_top(AstNode_t* program_tree, parser_context_t *ctx){
          return;
       }
 
-      AstNode_t *func_node = NULL;
       if (check_consume_or_skip(T_DEF, ctx) == OK){
-         func_node = ast_new_node(AST_FUNCTION, ctx->token.pos_x, ctx->token.pos_y);
+         AstNode_t *func_node = ast_new_node(AST_FUNCTION, ctx->token.pos_x, ctx->token.pos_y);
          parse_function(func_node, ctx);
       } else if (check_consume_or_skip(T_MAIN, ctx) == OK){
          check_and_consume(T_DEF, ctx); // if main we first need to get rid of def token so we can match the functions
-         func_node = ast_new_node(AST_FUNCTION, ctx->token.pos_x, ctx->token.pos_y);
+         AstNode_t *func_node = ast_new_node(AST_FUNCTION, ctx->token.pos_x, ctx->token.pos_y);
          func_node->data.function.is_main = true;
          parse_function(func_node, ctx);
       } else {
@@ -286,15 +285,24 @@ static void parse_top(AstNode_t* program_tree, parser_context_t *ctx){
 
 void parser_init(parser_context_t *ctx, AstNode_t **program_tree){
    AstNode_t *node = ast_new_node(AST_PROGRAM, 0, 0);
+
+   /* 
+   Not needed anymore, if ast_new_node fails allocation the application will stop
+   And it automatically zeroes all the bits
+
+   If you call append to list on imports it will automatically check if its null and allocate it.
+
    AstNodeList_t* imports = ast_new_list();
    AstNodeList_t* funcs = ast_new_list();
 
-   if (node != NULL || imports != NULL || funcs != NULL){
+   if (node == NULL){
       // TODO
    }
 
    node->data.program.funcs = funcs;
    node->data.program.imports = imports;
+
+   */
 
    *program_tree = node;
 
