@@ -190,7 +190,7 @@ static AstNode_t* parse_block(parser_context_t *ctx){
       }
 
       // TODO is this everything?
-// We can reuse the token from the context, because if we got here we didnt consume it in the if statement above
+      // We can reuse the token from the context, because if we got here we didnt consume it in the if statement above
       switch (ctx->token.type){
          // variable declaration
          case T_VAL:
@@ -231,11 +231,11 @@ static AstNode_t* parse_block(parser_context_t *ctx){
          } break;
 
          case T_RETURN:{
-AstNode_t *return_node = parse_return(ctx);
+            AstNode_t *return_node = parse_return(ctx);
             ast_list_append(&block_node->data.block.statements, return_node);
          } break;
-
-                  default :{
+         
+         default :{
             // TODO faulty token
          } break;
       }
@@ -269,25 +269,25 @@ static void parse_func_args(AstNodeList_t **args_out, parser_context_t *ctx){
       // TODO uknown type and any type
       switch (ctx->token.type){
          case T_INT:
-         var->data.decl.declared_type = DT_INT;
-      break;
+            var->data.decl.declared_type = DT_INT;
+            break;
          case T_DOUBLE:
-         var->data.decl.declared_type = DT_DOUBLE;
-      break;
+            var->data.decl.declared_type = DT_DOUBLE;
+            break;
          case T_STRING:
-         var->data.decl.declared_type = DT_STRING;
-      break;
+            var->data.decl.declared_type = DT_STRING;
+            break;
          case T_UNIT:
-         var->data.decl.declared_type = DT_UNIT;
-      break;
+            var->data.decl.declared_type = DT_UNIT;
+            break;
          case T_BOOLEAN:
-         var->data.decl.declared_type = DT_BOOL;
-      break;
+            var->data.decl.declared_type = DT_BOOL;
+            break;
          case T_ANY: // TODO lexer musi dodat
             var->data.decl.declared_type = DT_ANY;
          default:
-         // TODO bullshit happened
-break;
+            // TODO bullshit happened
+            break;
       }
 
       ast_list_append(args_out, var);
@@ -312,25 +312,25 @@ static void parse_function(AstNode_t *out_node, parser_context_t *ctx){
 
       switch (ctx->token.type){
          case T_INT:
-         out_node->data.function.ret_type = DT_INT;
-      break;
+            out_node->data.function.ret_type = DT_INT;
+            break;
          case T_DOUBLE:
-         out_node->data.function.ret_type = DT_DOUBLE;
-      break;
+            out_node->data.function.ret_type = DT_DOUBLE;
+            break;
          case T_STRING:
-         out_node->data.function.ret_type = DT_STRING;
-      break;
+            out_node->data.function.ret_type = DT_STRING;
+            break;
          case T_UNIT:
-         out_node->data.function.ret_type = DT_UNIT;
-      break;
+            out_node->data.function.ret_type = DT_UNIT;
+            break;
          case T_BOOLEAN:
-         out_node->data.function.ret_type = DT_BOOL;
-      break;
+            out_node->data.function.ret_type = DT_BOOL;
+            break;
          default:
-         // TODO bullshit happened
-break;
+            // TODO bullshit happened
+            break;
       }
-} else{
+   } else{
       out_node->data.function.ret_type = DT_UNKNOWN;
    }
 
