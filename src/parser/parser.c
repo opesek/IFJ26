@@ -243,21 +243,43 @@ break;
       // if comma exists, we consume the token, if not it will crash when we do check id again at the beginning
       (void)check_consume_or_skip(T_COMMA, ctx);
    }
+}
+
+static void parse_function(AstNode_t *out_node, parser_context_t *ctx){
+   check_and_consume(T_ID, ctx);
+
+   // set the function name
+   char *func_name = (char*)mem_alloc(sizeof(ctx->token.token_string));
+   strcpy(func_name, ctx->token.token_string);
+   out_node->data.function.name = func_name;
+
+   parse_func_args(&out_node->data.function.params, ctx);
 
    if (check_consume_or_skip(T_COL, ctx) == OK){
-      if (check_consume_or_skip(T_INT, ctx) == OK){
+      get_token(&ctx->token);
+
+      switch (ctx->token.type){
+         case T_INT:
          out_node->data.function.ret_type = DT_INT;
-      } else if (check_consume_or_skip(T_DOUBLE, ctx) == OK){
+      break;
+         case T_DOUBLE:
          out_node->data.function.ret_type = DT_DOUBLE;
-      } else if (check_consume_or_skip(T_STRING, ctx) == OK){
+      break;
+         case T_STRING:
          out_node->data.function.ret_type = DT_STRING;
-      } else if (check_consume_or_skip(T_UNIT, ctx) == OK){
+      break;
+         case T_UNIT:
          out_node->data.function.ret_type = DT_UNIT;
-      } else if (check_consume_or_skip(T_BOOLEAN, ctx) == OK){
+      break;
+         case T_BOOLEAN:
          out_node->data.function.ret_type = DT_BOOL;
-      } else {
+      break;
+         default:
          // TODO bullshit happened
+break;
       }
+} else{
+      out_node->data.function.ret_type = DT_UNKNOWN;
    }
 
    check_and_consume(T_EQ, ctx);
