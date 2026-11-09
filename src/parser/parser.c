@@ -57,7 +57,7 @@ static void check_and_consume(TokenType_t token_type, parser_context_t *ctx){
    if (ctx->token.type == token_type){
       return;
    } else{
-      // todo error exit
+      // TODO error exit
    }
 }
 
@@ -235,9 +235,7 @@ AstNode_t *return_node = parse_return(ctx);
             ast_list_append(&block_node->data.block.statements, return_node);
          } break;
 
-         // TODO empty body or standalone expression
-         
-         default :{
+                  default :{
             // TODO faulty token
          } break;
       }
