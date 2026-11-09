@@ -190,19 +190,12 @@ static AstNode_t* parse_block(parser_context_t *ctx){
    }
 }
 
-static void parse_function(AstNode_t *out_node, parser_context_t *ctx){
-   check_and_consume(T_ID, ctx);
-
-   // set the function name
-   char *func_name = (char*)mem_alloc(sizeof(ctx->token.token_string));
-   strcpy(func_name, ctx->token.token_string);
-   out_node->data.function.name = func_name;
-
+static void parse_func_args(AstNodeList_t **args_out, parser_context_t *ctx){
    // if we have left par then we loop through parameters until we hit the right one
    check_and_consume(T_LPAR, ctx);
    while (1){
       if (check_consume_or_skip(T_RPAR, ctx)){
-         break;
+         return;
       }
 
       check_and_consume(T_ID, ctx);
@@ -219,21 +212,33 @@ static void parse_function(AstNode_t *out_node, parser_context_t *ctx){
 
       check_and_consume(T_COL, ctx);
 
-      if (check_consume_or_skip(T_INT, ctx) == OK){
+      get_token(&ctx->token);
+
+      // TODO uknown type and any type
+      switch (ctx->token.type){
+         case T_INT:
          var->data.decl.declared_type = DT_INT;
-      } else if (check_consume_or_skip(T_DOUBLE, ctx) == OK){
+      break;
+         case T_DOUBLE:
          var->data.decl.declared_type = DT_DOUBLE;
-      } else if (check_consume_or_skip(T_STRING, ctx) == OK){
+      break;
+         case T_STRING:
          var->data.decl.declared_type = DT_STRING;
-      } else if (check_consume_or_skip(T_UNIT, ctx) == OK){
+      break;
+         case T_UNIT:
          var->data.decl.declared_type = DT_UNIT;
-      } else if (check_consume_or_skip(T_BOOLEAN, ctx) == OK){
+      break;
+         case T_BOOLEAN:
          var->data.decl.declared_type = DT_BOOL;
-      } else {
+      break;
+         case T_ANY: // TODO lexer musi dodat
+            var->data.decl.declared_type = DT_ANY;
+         default:
          // TODO bullshit happened
+break;
       }
 
-      ast_list_append(&out_node->data.function.params, var);
+      ast_list_append(args_out, var);
 
       // if comma exists, we consume the token, if not it will crash when we do check id again at the beginning
       (void)check_consume_or_skip(T_COMMA, ctx);
