@@ -143,28 +143,81 @@ static AstNode_t* parse_while(parser_context_t *ctx){
    return while_node;
 }
 
+static AstNode_t *parse_assignment(parser_context_t *ctx){
+   AstNode_t *asgmt_node = ast_new_node(AST_ASSIGN, ctx->token.pos_x, ctx->token.pos_y);
+
+   char *var_name = (char*)mem_alloc(sizeof(ctx->token.token_string));
+   strcpy(var_name, ctx->token.token_string);
+   asgmt_node->data.assign.name = var_name;
+   
+   check_and_consume(T_EQ, ctx);
+
+   AstNode_t *expression = parse_expression(&ctx->token);
+   asgmt_node->data.assign.value_expr = expression;
+
+   return asgmt_node;
+}
+
+static void parse_func_args(AstNodeList_t **args_out, parser_context_t *ctx);
+static AstNode_t *parse_function_call(parser_context_t *ctx){
+   AstNode_t *func_node = ast_new_node(AST_FUNC_CALL, ctx->token.pos_x, ctx->token.pos_y);
+
+   char *func_name = (char*)mem_alloc(sizeof(ctx->token.token_string));
+   strcpy(func_name, ctx->token.token_string);
+   func_node->data.assign.name = func_name;
+
+   parse_func_args(&func_node->data.func_call.args, ctx);
+
+   return func_node;
+}
+
+static AstNode_t *parse_return(parser_context_t *ctx){
+   AstNode_t *ret_node = ast_new_node(AST_RETURN, ctx->token.pos_x, ctx->token.pos_y);
+
+   AstNode_t *return_expr = parse_expression(&ctx->token);
+
+   ret_node->data.ret_stmt.expr = return_expr;
+
+   return ret_node;
+}
+
 static AstNode_t* parse_block(parser_context_t *ctx){
    AstNode_t *block_node = ast_new_node(AST_BLOCK, 0, 0); // position of block doesnt matter
 
    while (1){
       if (check_consume_or_skip(T_DEDENT, ctx)){
-         return block;
+         return block_node;
       }
 
       // TODO is this everything?
+// We can reuse the token from the context, because if we got here we didnt consume it in the if statement above
       switch (ctx->token.type){
          // variable declaration
          case T_VAL:
          case T_VAR:{
-            AstNode_t *asgmt_node = parse_var_declaration(ctx);
-            ast_list_append(&block_node->data.block.statements, asgmt_node);
+            AstNode_t *decl_bnode = parse_var_declaration(ctx);
+            ast_list_append(&block_node->data.block.statements, decl_bnode);
          } break;
 
          // assignment, function calls or a standalone expression
          case T_ID:{
-            TokenType_t old_token = ctx->token.type; // TODO or maybe copy the whole token
+            // TODO lexer needs to do this first
+            peek_token(&ctx->peek_token);
 
+            AstNode_t *node = NULL;
+            if (ctx->peek_token.type == T_EQ){
+               node = parse_assignment(ctx);
+            } else if (ctx->peek_token.type == T_LPAR){
+               node = parse_function_call(ctx);
+            } else {
+               node = parse_expression(&ctx->token);
+            }
 
+            if (node != NULL){
+               ast_list_append(&block_node->data.block.statements, node);
+            } else{
+               // TODO error
+            }
          } break;
 
          case T_IF:{
@@ -178,7 +231,8 @@ static AstNode_t* parse_block(parser_context_t *ctx){
          } break;
 
          case T_RETURN:{
-
+AstNode_t *return_node = parse_return(ctx);
+            ast_list_append(&block_node->data.block.statements, return_node);
          } break;
 
          // TODO empty body or standalone expression
