@@ -105,7 +105,7 @@ static AstNode_t* parse_if_statement(parser_context_t *ctx){
    int pos_x = ctx->token.pos_x, pos_y = ctx->token.pos_y;
 
    // TODO zeptat se juli jestli jeho expression skonci s "then"
-   AstNode_t* condition_node = NULL;
+   AstNode_t* condition_node = parse_expression(&ctx->token);
    // TODO rozsireni
 
    check_and_consume(T_THEN, ctx);
