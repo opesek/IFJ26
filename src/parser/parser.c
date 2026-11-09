@@ -23,6 +23,7 @@
 
 typedef struct {
    Token_t token;
+   Token_t peek_token;
    bool can_change;
 } parser_context_t;
 
