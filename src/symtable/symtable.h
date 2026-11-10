@@ -21,13 +21,13 @@ typedef struct {
 
     SymbolType kind;
     char* key;
-    DataType data_type;
+    DataType_t data_type;
     bool is_mutable;
     bool type_known;
     
     size_t param_count;
-    DataType *param_types;
-    AstNode *func_ast_node;
+    DataType_t *param_types;
+    AstNode_t *func_ast_node;
     
     char *codegen_name;
     
