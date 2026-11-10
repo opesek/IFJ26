@@ -113,11 +113,19 @@ static AstNode_t* parse_block(parser_context_t *ctx); // Forward declaration
 static AstNode_t* parse_if_statement(parser_context_t *ctx){
    int pos_x = ctx->token.pos_x, pos_y = ctx->token.pos_y;
 
-   // TODO zeptat se juli jestli jeho expression skonci s "then"
+   // Funkce parse_expression ocekava jako prvni token uz s expression ne IF token
+   get_token(&ctx->token);
    AstNode_t* condition_node = parse_expression(&ctx->token);
-   // TODO rozsireni
+   
+   // Jestli nam vrati NULL tak nenacetl nic
+   if (!condition_node){
+      // TODO error
+   }
 
-   check_and_consume(T_THEN, ctx);
+   // Julo konci s tim ze nacte token "then", mi si ho jenom zkontrolujeme
+   if (ctx->token.type != T_THEN){
+      // TODO error
+   }
    
    AstNode_t* if_block = parse_block(ctx);
 
@@ -137,10 +145,19 @@ static AstNode_t* parse_if_statement(parser_context_t *ctx){
 static AstNode_t* parse_while(parser_context_t *ctx){
    int pos_x = ctx->token.pos_x, pos_y = ctx->token.pos_y;
 
-   // TODO zeptat se juli jestli jeho expression skonci s "then"
-   AstNode_t* condition_node = NULL;
+   // Funkce parse_expression ocekava jako prvni token uz s expression ne WHILE token
+   get_token(&ctx->token);
+   AstNode_t* condition_node = parse_expression(&ctx->token);
    
-   check_and_consume(T_DO, ctx);
+   // Jestli nam vrati NULL tak nenacetl nic
+   if (!condition_node){
+      // TODO error
+   }
+
+   // Julo konci s tim ze nacte token "do", mi si ho jenom zkontrolujeme
+   if (ctx->token.type != T_DO){
+      // TODO error
+   }
 
    AstNode_t *while_block = parse_block(ctx);
 
