@@ -2,7 +2,7 @@
  * 
  * File: ast.h
  * Author: Julius Kundrat
- * Reviewer: Adam Frýdek, Ondřej Pešek, Július Kundrát
+ * Reviewer: Matyas Vrnak, Adam Frýdek, Ondřej Pešek, Július Kundrát
  * Date: 19.10.26
  * 
  * Description: 
@@ -13,6 +13,7 @@
 #define AST_H
 
 #include <stdbool.h>
+#include "token.h"
 
 typedef enum {
     DT_UNKNOWN,
@@ -22,17 +23,18 @@ typedef enum {
     DT_UNIT,
     DT_BOOL,
     DT_ANY
-} DataType;
+} DataType_t;
 
 typedef enum {
     OP_ADD, OP_SUB, 
     OP_MUL, OP_DIV,
     OP_LT, OP_GT, OP_LE, OP_GE,
     OP_EQ, OP_NEQ, 
-} OpType;
+} OpType_t;
 
 typedef enum {
     AST_PROGRAM,
+    AST_IMPORT,
     AST_FUNCTION,
     AST_BLOCK,
     AST_DECL,
@@ -44,77 +46,91 @@ typedef enum {
     AST_BIN_OP,
     AST_UN_OP,
     AST_VAR_REF,
-    AST_LIT_INT, AST_LIT_DOUBLE, AST_LIT_STRING, AST_LIT_UNIT
-} AstNodeKind;
+    AST_LIT_INT, AST_LIT_DOUBLE, AST_LIT_STRING, AST_LIT_UNIT, AST_LIT_BOOL
+} AstNodeKind_t;
 
-typedef struct AstNode_t AstNode;
+/*
 
-typedef struct AstNodeList_t {
-    AstNode* node;
-    struct AstNodeList_t* next;
-} AstNodeList;
+*/
+
+typedef struct AstNode AstNode_t;
+
+typedef struct AstNodeList {
+    AstNode_t* node;
+    struct AstNodeList* next;
+} AstNodeList_t;
 
 struct AstNode {
-    AstNodeKind kind;
-    int line;
+    AstNodeKind_t kind;
+    int x, y;
 
     union {
         struct { 
-            AstNodeList *funcs;
-            AstNodeList *decls;
+            AstNodeList_t *funcs;
+            AstNodeList_t *decls;
         } program;
+
+        struct{
+            char *name;
+        } import;
+
+        struct { 
+            AstNodeList_t *funcs;
+            AstNodeList_t *decls;
+        } block;
 
         // AST_FUNC
         struct {
             char* name;
-            AstNodeList* params;
-            DataType ret_type;
-            AstNode* body;
+            bool is_main;
+            AstNodeList_t* params;
+            DataType_t ret_type;
+            AstNode_t* body_block;
         } function;
 
         // AST_DECL
         struct {
             char *name;
             bool is_mutable;          // true = var, false = val
-            DataType declared_type;   // TYPE_UNKNOWN if ': Typ' missing
-            AstNode *init_expr;       // Expression or AST_FUNC_CALL
+            DataType_t declared_type;   // TYPE_UNKNOWN if ': Typ' missing
+            AstNode_t *init_expr;       // Expression or AST_FUNC_CALL
         } decl;
 
         // AST_ASSIGN
         struct {
             char *name;
-            AstNode *value_expr;      // Expression or AST_FUNC_CALL
+            AstNode_t *value_expr;      // Expression or AST_FUNC_CALL
         } assign;
 
         // AST_IF
         struct {
-            AstNode *condition;
-            AstNode *then_block;
-            AstNode *else_block;
+            AstNode_t *condition;
+            AstNode_t *then_block;
+            AstNode_t *else_block;
         } if_stmt;
 
         // AST_WHILE
         struct {
-            AstNode *condition;
-            AstNode *body_block;
+            AstNode_t *condition;
+            AstNode_t *body_block;
         } while_stmt;
 
         // AST_RETURN
         struct { 
-            AstNode *expr; 
+            AstNode_t *expr; 
         } ret_stmt;
 
         // AST_FUNC_CALL
         struct {
             char *func_name;
-            AstNodeList *args;
+            AstNodeList_t *args;
         } func_call;
 
         // AST_BIN_OP / AST_UN_OP
         struct {
             TokenType op;
-            AstNode *left;
-            AstNode *right;           // NULL for unary operator
+            AstNode_t *left;
+            AstNode_t *right;           // NULL for unary operator
         } expr;
 
         // AST_VAR_REF
