@@ -18,102 +18,102 @@
 #include "memory.h"
 
 // ----- Forward Declarations -----
-static AstNode* parse_equality(Token* cur_token);
-static AstNode* parse_comparison(Token* cur_token);
-static AstNode* parse_term(Token* cur_token);
-static AstNode* parse_factor(Token* cur_token);
-static AstNode* parse_unary(Token* cur_token);
-static AstNode* parse_primary(Token* cur_token);
+static AstNode_t* parse_equality(Token_t* cur_token);
+static AstNode_t* parse_comparison(Token_t* cur_token);
+static AstNode_t* parse_term(Token_t* cur_token);
+static AstNode_t* parse_factor(Token_t* cur_token);
+static AstNode_t* parse_unary(Token_t* cur_token);
+static AstNode_t* parse_primary(Token_t* cur_token);
 
-static AstNode* new_binary(AstNode* left, TokenType op, AstNode* right);
-static AstNode* new_unary(TokenType op, AstNode* right);
-static AstNode* new_literal(Token* token);
-static AstNode* new_identifier(Token* token);
+static AstNode_t* new_binary(AstNode_t* left, TokenType_t op, AstNode_t* right);
+static AstNode_t* new_unary(TokenType_t op, AstNode_t* right);
+static AstNode_t* new_literal(Token_t* token);
+static AstNode_t* new_identifier(Token_t* token);
 
-AstNode* parse_expression(Token* cur_token){
+AstNode_t* parse_expression(Token_t* cur_token){
     return parse_equality(cur_token);
 }
 
 // ----- Parsing functions -----
 
-static AstNode* parse_equality(Token* cur_token){
-    AstNode* left = parse_comparison(cur_token);
+static AstNode_t* parse_equality(Token_t* cur_token){
+    AstNode_t* left = parse_comparison(cur_token);
 
     if(cur_token->type == T_EQ || cur_token->type == T_NEQ){
-        TokenType op = cur_token->type;
+        TokenType_t op = cur_token->type;
         get_token(cur_token);
-        AstNode* right = parse_comparison(cur_token);
+        AstNode_t* right = parse_comparison(cur_token);
         left = new_binary(left, op, right);
     }
 
     return left;
 }
 
-static AstNode* parse_comparison(Token* cur_token){
-    AstNode* left = parse_term(cur_token);
+static AstNode_t* parse_comparison(Token_t* cur_token){
+    AstNode_t* left = parse_term(cur_token);
 
     if(cur_token->type == T_LT || cur_token->type == T_LE || cur_token->type == T_GT || cur_token->type == T_GE){
-        TokenType op = cur_token->type;
+        TokenType_t op = cur_token->type;
         get_token(cur_token);
-        AstNode* right = parse_term(cur_token);
+        AstNode_t* right = parse_term(cur_token);
         left = new_binary(left, op, right);
     }
 
     return left;
 }
 
-static AstNode* parse_term(Token* cur_token){
-    AstNode* left = parse_factor(cur_token);
+static AstNode_t* parse_term(Token_t* cur_token){
+    AstNode_t* left = parse_factor(cur_token);
 
     while(cur_token->type == T_ADD || cur_token->type == T_SUB){
-        TokenType op = cur_token->type;
+        TokenType_t op = cur_token->type;
         get_token(cur_token);
-        AstNode* right = parse_factor(cur_token);
+        AstNode_t* right = parse_factor(cur_token);
         left = new_binary(left, op, right);
     }
 
     return left;
 }
 
-static AstNode* parse_factor(Token* cur_token){
-    AstNode* left = parse_unary(cur_token);
+static AstNode_t* parse_factor(Token_t* cur_token){
+    AstNode_t* left = parse_unary(cur_token);
 
     while(cur_token->type == T_MUL || cur_token->type == T_DIV){
-        TokenType op = cur_token->type;
+        TokenType_t op = cur_token->type;
         get_token(cur_token);
-        AstNode* right = parse_unary(cur_token);
+        AstNode_t* right = parse_unary(cur_token);
         left = new_binary(left, op, right);
     }
 
     return left;
 }
 
-static AstNode* parse_unary(Token* cur_token){
+static AstNode_t* parse_unary(Token_t* cur_token){
 
     if(cur_token->type == T_SUB){
-        TokenType op = cur_token->type;
+        TokenType_t op = cur_token->type;
         get_token(cur_token);
-        AstNode* right = parse_unary(cur_token);
+        AstNode_t* right = parse_unary(cur_token);
         return new_unary(op, right);
     }
 
     return parse_primary(cur_token);
 }
 
-static AstNode* parse_primary(Token* cur_token){
+static AstNode_t* parse_primary(Token_t* cur_token){
     if(cur_token->type == T_INTLIT || cur_token->type == T_DLIT || cur_token->type == T_STRLIT || cur_token->type == T_ULIT){
-        AstNode* node = new_literal(cur_token);
+        AstNode_t* node = new_literal(cur_token);
         get_token(cur_token);
         return node;
     } 
     else if(cur_token->type == T_ID){
-        AstNode* node = new_identifier(cur_token);
+        AstNode_t* node = new_identifier(cur_token);
         get_token(cur_token);
         return node;
     } 
     else if(cur_token->type == T_LPAR){
         get_token(cur_token);
-        AstNode* inner = parse_expression(cur_token);
+        AstNode_t* inner = parse_expression(cur_token);
         if(cur_token->type != T_RPAR){
             // Error: missing ')'
             return NULL;
@@ -127,8 +127,8 @@ static AstNode* parse_primary(Token* cur_token){
     }
 }
 
-static AstNode* new_binary(AstNode* left, TokenType op, AstNode* right){
-    AstNode* node = mem_alloc(sizeof(AstNode));
+static AstNode_t* new_binary(AstNode_t* left, TokenType_t op, AstNode_t* right){
+    AstNode_t* node = mem_alloc(sizeof(AstNode_t));
     node->kind = AST_BIN_OP;
     node->data.expr.op = op;
     node->data.expr.left = left;
@@ -136,8 +136,8 @@ static AstNode* new_binary(AstNode* left, TokenType op, AstNode* right){
     return node;
 }
 
-static AstNode* new_unary(TokenType op, AstNode* right){
-    AstNode* node = mem_alloc(sizeof(AstNode));
+static AstNode_t* new_unary(TokenType_t op, AstNode_t* right){
+    AstNode_t* node = mem_alloc(sizeof(AstNode_t));
     node->kind = AST_UN_OP;
     node->data.expr.op = op;
     node->data.expr.left = NULL;
@@ -145,9 +145,10 @@ static AstNode* new_unary(TokenType op, AstNode* right){
     return node;
 }
 
-static AstNode* new_literal(Token* token){
-    AstNode* node = mem_alloc(sizeof(AstNode));
+static AstNode_t* new_literal(Token_t* token){
+    AstNode_t* node = mem_alloc(sizeof(AstNode_t));
     
+    // TODO change to AstNode_t* ast_new_node(AstNodeKind_t kind, int pos_x, int pos_y) function calls
     if(token->type == T_INTLIT){
         node->kind = AST_LIT_INT;
         node->line = token->pos_y;
@@ -173,8 +174,8 @@ static AstNode* new_literal(Token* token){
     return node;
 }
 
-static AstNode* new_identifier(Token* token){
-    AstNode* node = mem_alloc(sizeof(AstNode));
+static AstNode_t* new_identifier(Token_t* token){
+    AstNode_t* node = mem_alloc(sizeof(AstNode_t));
 
     node->kind = AST_VAR_REF;
     node->line = token->pos_y;
