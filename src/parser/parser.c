@@ -226,7 +226,7 @@ static AstNode_t* parse_block(parser_context_t *ctx){
          } break;
 
          case T_WHILE:{
-            AstNode_t *while_node = parse_if_statement(ctx);
+            AstNode_t *while_node = parse_while(ctx);
             ast_list_append(&block_node->data.block.statements, while_node);
          } break;
 
