@@ -158,17 +158,70 @@ static DataType_t semantic_AST_to_sem_type(AstNode_t *node)
       return DT_UNKNOWN;
    }
 }
-// Overi, zda lze typ source priradit do typu target
-//Dodelat!!!!!!!
+
+// Overi, zda lze typ source priradit do typu target| int->double
 bool semantic_can_assign(DataType_t target, DataType_t source)
 {
    if (target == DT_UNKNOWN || source == DT_UNKNOWN)
    {
       return false;
    }
+   
+   else if(target==DT_DOUBLE && source==DT_INT ){
+      return true;
+   }
+   else if(target == source){
 
-   return target == source;
+      return true;
+   }
+   else{
+      return false;
+   }
 }
+// Zjisti zda je typ ciselny
+bool semantic_is_numeric(DataType_t target){
+   if(target==DT_INT|| target==DT_DOUBLE){
+      return true;
+   }
+   else{
+      return false;
+   }
+
+}
+// Overi typ pro unarni minus
+DataType_t semantic_minus_type(DataType_t operand){
+   if(semantic_is_numeric(operand)==true){
+      return operand;
+   }
+   else{
+      return DT_DOUBLE;
+   }
+}
+
+// Urči výsledny typ operace se dvěma ciselnymi operandy
+DataType_t semantic_numeric_reselt(DataType_t left,DataType_t right){
+   if(semantic_is_numeric(left)==true&&semantic_is_numeric(right)==true){
+      if(right==left){
+         return right;
+      }
+      else if (right==DT_DOUBLE||left==DT_DOUBLE)
+      {
+         return DT_DOUBLE;
+      }
+   }
+      return DT_UNKNOWN;  
+}
+
+//Dva řetězce se mohou sčítat 
+DataType_t semantic_plus_type(DataType_t left, DataType_t right){
+   if(right==DT_STRING&&left==DT_STRING){
+      return DT_STRING;
+   }
+   return semantic_numeric_reselt(left,right);
+}
+
+
+
 
 
 DataType_t semantic_expesion(AstNode_t *node)
