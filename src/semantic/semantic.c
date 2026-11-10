@@ -166,59 +166,92 @@ bool semantic_can_assign(DataType_t target, DataType_t source)
    {
       return false;
    }
-   
-   else if(target==DT_DOUBLE && source==DT_INT ){
+
+   else if (target == DT_DOUBLE && source == DT_INT)
+   {
       return true;
    }
-   else if(target == source){
+   else if (target == source)
+   {
 
       return true;
    }
-   else{
+   else
+   {
       return false;
    }
 }
 // Zjisti zda je typ ciselny
-bool semantic_is_numeric(DataType_t target){
-   if(target==DT_INT|| target==DT_DOUBLE){
+bool semantic_is_numeric(DataType_t target)
+{
+   if (target == DT_INT || target == DT_DOUBLE)
+   {
       return true;
    }
-   else{
+   else
+   {
       return false;
    }
-
 }
 // Overi typ pro unarni minus
-DataType_t semantic_minus_type(DataType_t operand){
-   if(semantic_is_numeric(operand)==true){
+DataType_t semantic_minus_type(DataType_t operand)
+{
+   if (semantic_is_numeric(operand) == true)
+   {
       return operand;
    }
-   else{
+   else
+   {
       return DT_DOUBLE;
    }
 }
 
 // Urči výsledny typ operace se dvěma ciselnymi operandy
-DataType_t semantic_numeric_reselt(DataType_t left,DataType_t right){
-   if(semantic_is_numeric(left)==true&&semantic_is_numeric(right)==true){
-      if(right==left){
+DataType_t semantic_numeric_reselt(DataType_t left, DataType_t right)
+{
+   if (semantic_is_numeric(left) == true && semantic_is_numeric(right) == true)
+   {
+      if (right == left)
+      {
          return right;
       }
-      else if (right==DT_DOUBLE||left==DT_DOUBLE)
+      else if (right == DT_DOUBLE || left == DT_DOUBLE)
       {
          return DT_DOUBLE;
       }
    }
-      return DT_UNKNOWN;  
+   return DT_UNKNOWN;
 }
 
-//Dva řetězce se mohou sčítat 
-DataType_t semantic_plus_type(DataType_t left, DataType_t right){
-   if(right==DT_STRING&&left==DT_STRING){
+// Dva řetězce se mohou sčítat
+DataType_t semantic_plus_type(DataType_t left, DataType_t right)
+{
+   if (right == DT_STRING && left == DT_STRING)
+   {
       return DT_STRING;
    }
-   return semantic_numeric_reselt(left,right);
+   return semantic_numeric_reselt(left, right);
 }
+// <, >, <=, >=
+bool semantic_comparison(DataType_t left, DataType_t right)
+{
+   if ((semantic_is_numeric(left) && semantic_is_numeric(right)) || (left == DT_STRING && right == DT_STRING))
+   {
+      return true;
+   }
+   return false;
+}
+
+// Ověří kompatibilitu typů pro == a !=
+bool semantic_equality(DataType_t left, DataType_t right)
+{
+   if ((semantic_is_numeric(left) && semantic_is_numeric(right)) || (left == right && left != DT_UNKNOWN && right != DT_UNKNOWN))
+   {
+      return true;
+   }
+   return false;
+}
+
 
 
 
