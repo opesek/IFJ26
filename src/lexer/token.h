@@ -14,6 +14,7 @@
 
 #include "dynstring.h"
 
+// TODO token dot and token any
 typedef enum {
    T_DEF, T_DO, T_DOUBLE, T_ELSE, T_IF, T_IMPORT,
    T_INT, T_RETURN, T_STRING, T_THEN, T_UNIT, T_VAL,
