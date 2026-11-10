@@ -61,6 +61,17 @@ static void check_and_consume(TokenType_t token_type, parser_context_t *ctx){
    }
 }
 
+// Wrapper na parse_expression funkci at nemusi porad volat get_token a ukonci program pokud nenacte zadny expression
+static AstNode_t* parse_expression_wrap(parser_context_t *ctx){
+   // Funkce parse_expression ocekava jako prvni token uz s expression ne IF token
+   get_token(&ctx->token);
+   AstNode_t  *expr_node =  parse_expression(&ctx->token);
+   if (!expr_node){
+      // TODO error exit
+   }
+   return expr_node;
+}
+
 static AstNode_t* parse_var_declaration(parser_context_t *ctx){
    AstNode_t *decl_node = ast_new_node(AST_DECL, ctx->token.pos_x, ctx->token.pos_y);
 
@@ -104,7 +115,7 @@ static AstNode_t* parse_var_declaration(parser_context_t *ctx){
 
    check_and_consume(T_EQ, ctx);
 
-   decl_node->data.decl.init_expr =  parse_expression(&ctx->token);
+   decl_node->data.decl.init_expr = parse_expression_wrap(ctx);
 
    return decl_node;
 }
@@ -113,14 +124,7 @@ static AstNode_t* parse_block(parser_context_t *ctx); // Forward declaration
 static AstNode_t* parse_if_statement(parser_context_t *ctx){
    int pos_x = ctx->token.pos_x, pos_y = ctx->token.pos_y;
 
-   // Funkce parse_expression ocekava jako prvni token uz s expression ne IF token
-   get_token(&ctx->token);
-   AstNode_t* condition_node = parse_expression(&ctx->token);
-   
-   // Jestli nam vrati NULL tak nenacetl nic
-   if (!condition_node){
-      // TODO error
-   }
+   AstNode_t* condition_node = parse_expression_wrap(ctx);
 
    // Julo konci s tim ze nacte token "then", mi si ho jenom zkontrolujeme
    if (ctx->token.type != T_THEN){
@@ -145,14 +149,7 @@ static AstNode_t* parse_if_statement(parser_context_t *ctx){
 static AstNode_t* parse_while(parser_context_t *ctx){
    int pos_x = ctx->token.pos_x, pos_y = ctx->token.pos_y;
 
-   // Funkce parse_expression ocekava jako prvni token uz s expression ne WHILE token
-   get_token(&ctx->token);
-   AstNode_t* condition_node = parse_expression(&ctx->token);
-   
-   // Jestli nam vrati NULL tak nenacetl nic
-   if (!condition_node){
-      // TODO error
-   }
+   AstNode_t* condition_node = parse_expression_wrap(ctx);
 
    // Julo konci s tim ze nacte token "do", mi si ho jenom zkontrolujeme
    if (ctx->token.type != T_DO){
@@ -178,7 +175,7 @@ static AstNode_t *parse_assignment(parser_context_t *ctx){
    
    check_and_consume(T_EQ, ctx);
 
-   AstNode_t *expression = parse_expression(&ctx->token);
+   AstNode_t *expression = parse_expression_wrap(ctx);
    asgmt_node->data.assign.value_expr = expression;
 
    return asgmt_node;
@@ -200,11 +197,18 @@ static AstNode_t *parse_function_call(parser_context_t *ctx){
 static AstNode_t *parse_return(parser_context_t *ctx){
    AstNode_t *ret_node = ast_new_node(AST_RETURN, ctx->token.pos_x, ctx->token.pos_y);
 
-   AstNode_t *return_expr = parse_expression(&ctx->token);
+   // TODO maybe error if return empty
+   AstNode_t *return_expr = parse_expression_wrap(ctx);
 
    ret_node->data.ret_stmt.expr = return_expr;
 
    return ret_node;
+}
+
+static AstNode_t *parse_standalone_expression(parser_context_t *ctx){
+   AstNode_t *expr_node = parse_expression_wrap(ctx);
+
+   return expr_node;
 }
 
 static AstNode_t* parse_block(parser_context_t *ctx){
@@ -236,7 +240,7 @@ static AstNode_t* parse_block(parser_context_t *ctx){
             } else if (ctx->peek_token.type == T_LPAR){
                node = parse_function_call(ctx);
             } else {
-               node = parse_expression(&ctx->token);
+               node = parse_standalone_expression(ctx);
             }
 
             if (node != NULL){
