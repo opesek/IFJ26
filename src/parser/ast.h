@@ -67,7 +67,7 @@ struct AstNode {
     union {
         struct { 
             AstNodeList_t *funcs;
-            AstNodeList_t *decls;
+            AstNodeList_t *imports;
         } program;
 
         struct{
@@ -75,8 +75,7 @@ struct AstNode {
         } import;
 
         struct { 
-            AstNodeList_t *funcs;
-            AstNodeList_t *decls;
+            AstNodeList_t *statements;
         } block;
 
         // AST_FUNC
@@ -128,7 +127,7 @@ struct AstNode {
 
         // AST_BIN_OP / AST_UN_OP
         struct {
-            TokenType op;
+            TokenType_t op;
             AstNode_t *left;
             AstNode_t *right;           // NULL for unary operator
         } expr;
@@ -140,7 +139,7 @@ struct AstNode {
 
         // Literals
         struct {
-            int int_val;
+            int int_val;  // TODO other datatypes
             double double_val;
             char *str_val;
         } literal;
@@ -154,11 +153,15 @@ struct AstNode {
 /// @param kind The kind of the AST node
 /// @param line The line number where the node is located
 /// @return Pointer to the newly created AST node
-AstNode* ast_new_node(AstNodeKind kind, int pos_y);
+AstNode_t* ast_new_node(AstNodeKind_t kind, int pos_x, int pos_y);
 
-/// @brief Appends an AST node to the end of an AST node list
+/// @brief Creates a new empty AST node list 
+/// @return Pointer to the newly created AST node list
+AstNodeList_t* ast_new_list();
+
+/// @brief Appends an AST node to either unpopulated node or links a new list to the end of AstNodeList_t, also check if its NULL and makes a new list at the beginning
 /// @param list Pointer to the pointer of the AST node list
 /// @param node Pointer to the AST node to be appended
-void ast_list_append(AstNodeList** list, AstNode* node);
+void ast_list_append(AstNodeList_t** list, AstNode_t* node);
 
 #endif
