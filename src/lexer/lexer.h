@@ -16,4 +16,6 @@
 
 int get_token(Token *token);
 
+int peek_token(Token *token);
+
 #endif
