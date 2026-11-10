@@ -6,6 +6,7 @@ CFLAGS += $(INC_FLAGS)
 
 TARGET := build/ifj
 
+# odkomentujte ty radky ktere nechcete kompilovat
 SRC_FILES :=
 #SRC_FILES += src/main.c
 #SRC_FILES += $(wildcard src/codegen/*.c)
@@ -15,7 +16,9 @@ SRC_FILES += $(wildcard src/parser/*.c)
 #SRC_FILES += $(wildcard src/semantic/*.c)
 #SRC_FILES += $(wildcard src/symtable/*.c)
 
-EXCLUDE_SRC := src/parser/expression.c
+# odkomentuje nebo pridejte exclude soubor jestli chcete kompilovat bez neceho
+EXCLUDE_SRC :=
+EXCLUDE_SRC += src/parser/expression.c
 
 SRC_FILES := $(filter-out $(EXCLUDE_SRC), $(SRC_FILES))
 
