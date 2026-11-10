@@ -16,11 +16,12 @@
 */
 #include "semantic.h"
 #include "../common/error.h"
+#include "../common/memory.h"
 
-// Projde seznam parametru a vrati jejich pocet
-int semantic_parametr_count(AstNodeList *params)
+// Projde seznam parametrů a vratí jejich počet
+size_t semantic_parametr_count(AstNodeList_t *params)
 {
-   int count = 0;
+   size_t count = 0;
    while (params != NULL)
    {
       count++;
@@ -29,7 +30,7 @@ int semantic_parametr_count(AstNodeList *params)
    return count;
 }
 // Z uzlu jednoho parametru precte jeho deklarovany tip
-DataType semantic_type(AstNode *type)
+DataType_t semantic_type(AstNode_t *type)
 {
    if (type == NULL)
    {
@@ -40,24 +41,24 @@ DataType semantic_type(AstNode *type)
    // zjisti jestli parser uklada parametr jako AST_DECL!!!!!!!
    if (type->kind != AST_DECL)
    {
-      error_exit(type->line, -1, "Ocekavan parametr jako AST_DECL", ERR_INTERNAL);
+      error_exit(type->y, -1, "Ocekavan parametr jako AST_DECL", ERR_INTERNAL);
       return DT_UNKNOWN;
    }
    if (type->data.decl.name == NULL)
    {
-      error_exit(type->line, -1, "CHybí jmeno parametru", ERR_INTERNAL);
+      error_exit(type->y, -1, "CHybí jmeno parametru", ERR_INTERNAL);
    }
    return type->data.decl.declared_type;
 }
 
-static void semantic_register_functions(AstNodeList *functions, SymTable *table)
+static void semantic_register_functions(AstNodeList_t *functions, SymTable *table)
 {
 
-   AstNodeList *current = functions;
+   AstNodeList_t *current = functions;
 
    while (current != NULL)
    {
-      AstNode *function = current->node;
+      AstNode_t *function = current->node;
       // Overeni uzlu funkce
       if (function == NULL)
       {
@@ -66,19 +67,19 @@ static void semantic_register_functions(AstNodeList *functions, SymTable *table)
 
       if (function->kind != AST_FUNCTION)
       {
-         error_exit(function->line, -1, "Ocekavan uzel funkce", ERR_INTERNAL);
+         error_exit(function->y, -1, "Ocekavan uzel funkce", ERR_INTERNAL);
       }
       // Ziskani a kontrola jmena
       char *name = function->data.function.name;
 
       if (name == NULL)
       {
-         error_exit(function->line, -1, "Chybi jmeno funkce", ERR_INTERNAL);
+         error_exit(function->y, -1, "Chybi jmeno funkce", ERR_INTERNAL);
       }
 
       if (symtable_search(table, name) != NULL)
       {
-         error_exit(function->line, -1, "Redefinice funkce", ERR_SEM_REDEF);
+         error_exit(function->y, -1, "Redefinice funkce", ERR_SEM_REDEF);
       }
 
       // Priprava zaznamu o funkci
@@ -94,12 +95,12 @@ static void semantic_register_functions(AstNodeList *functions, SymTable *table)
       // Pamet pro pole typu parametru
       if (symbol.param_count > 0)
       {
-         symbol.param_types = mem_alloc(symbol.param_count * (sizeof(DataType)));
+         symbol.param_types = mem_alloc(symbol.param_count * (sizeof(DataType_t)));
       }
 
-      AstNodeList *param = function->data.function.params;
+      AstNodeList_t *param = function->data.function.params;
 
-      for (int i = 0; i < symbol.param_count; i++)
+      for (size_t i = 0; i < symbol.param_count; i++)
       {
          symbol.param_types[i] = semantic_type(param->node);
          param = param->next;
@@ -107,7 +108,7 @@ static void semantic_register_functions(AstNodeList *functions, SymTable *table)
       // lozeni pripraveneho zaznamu do tabulky
       if (!symtable_insert(table, name, symbol))
       {
-         error_exit(function->line, -1, "Redefinice funkce", ERR_SEM_REDEF);
+         error_exit(function->y, -1, "Redefinice funkce", ERR_SEM_REDEF);
       }
 
       current = current->next;
@@ -115,7 +116,7 @@ static void semantic_register_functions(AstNodeList *functions, SymTable *table)
 }
 
 // Overi koren AST vytvori globalni tabulku a zaregitruje funkce
-void semantic_analyze(AstNode *program_root)
+void semantic_analyze(AstNode_t *program_root)
 {
    if (program_root == NULL)
    {
@@ -131,7 +132,7 @@ void semantic_analyze(AstNode *program_root)
 }
 
 // Vrati typ literalu
-static DataType semantic_AST_to_sem_type(AstNode *node)
+static DataType_t semantic_AST_to_sem_type(AstNode_t *node)
 {
    if (node == NULL)
    {
@@ -153,13 +154,13 @@ static DataType semantic_AST_to_sem_type(AstNode *node)
       return DT_UNIT;
 
    default:
-      error_exit(node->line, -1, "Ocekavan literal", ERR_INTERNAL);
+      error_exit(node->y, -1, "Ocekavan literal", ERR_INTERNAL);
       return DT_UNKNOWN;
    }
 }
 // Overi, zda lze typ source priradit do typu target
 //Dodelat!!!!!!!
-bool semantic_can_assign(DataType target, DataType source)
+bool semantic_can_assign(DataType_t target, DataType_t source)
 {
    if (target == DT_UNKNOWN || source == DT_UNKNOWN)
    {
@@ -170,7 +171,7 @@ bool semantic_can_assign(DataType target, DataType source)
 }
 
 
-DataType semantic_expesion(AstNode *node)
+DataType_t semantic_expesion(AstNode_t *node)
 {
    if (node == NULL)
    {
@@ -191,26 +192,26 @@ DataType semantic_expesion(AstNode *node)
    }
 }
 
-void semantic_check_declaration(AstNode *node, ScopeStack *scopes)
+void semantic_check_declaration(AstNode_t *node, ScopeStack *scopes)
 {
    if (node == NULL || scopes == NULL)
    {
-      error_exit(node->line, -1, "Chybi uzel deklarace nebo rozsahy promennych", ERR_INTERNAL);
+      error_exit(node->y, -1, "Chybi uzel deklarace nebo rozsahy promennych", ERR_INTERNAL);
    }
    if (node->kind != AST_DECL)
    {
-      error_exit(node->line, -1, "Ocekavan uzel deklarace", ERR_INTERNAL);
+      error_exit(node->y, -1, "Ocekavan uzel deklarace", ERR_INTERNAL);
       return;
    }
    if (node->data.decl.name == NULL)
    {
-      error_exit(node->line, -1, "Chzbí jmeno proměné", ERR_INTERNAL);
+      error_exit(node->y, -1, "Chzbí jmeno proměné", ERR_INTERNAL);
       return;
    }
 
-   DataType target = node->data.decl.declared_type;
-   AstNode *expression = node->data.decl.init_expr;
-   DataType source = semantic_expesion(expression);
+   DataType_t target = node->data.decl.declared_type;
+   AstNode_t *expression = node->data.decl.init_expr;
+   DataType_t source = semantic_expesion(expression);
 
    if (source == DT_UNKNOWN)
    {
@@ -225,9 +226,9 @@ void semantic_check_declaration(AstNode *node, ScopeStack *scopes)
    if (!semantic_can_assign(target, source))
    {
 
-      error_exit(node->line, -1, "chyba v typu", ERR_SEM_TYPE);
+      error_exit(node->y, -1, "chyba v typu", ERR_SEM_TYPE);
    }
-   // Priprava zaznamu o promenne.
+   // Připrava zaznamu o promenne.
    SymbolData symbol = {0};
    symbol.kind = SYM_VAR;
    symbol.key = node->data.decl.name;
@@ -237,6 +238,6 @@ void semantic_check_declaration(AstNode *node, ScopeStack *scopes)
 
    if (!scopestack_insert_current(scopes, symbol.key, symbol))
    {
-      error_exit(node->line, -1, "Redefinice promenne v aktualnim rozsahu", ERR_SEM_REDEF);
+      error_exit(node->y, -1, "Redefinice promenne v aktualnim rozsahu", ERR_SEM_REDEF);
    }
 }
