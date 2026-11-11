@@ -202,7 +202,7 @@ DataType_t semantic_minus_type(DataType_t operand)
    }
    else
    {
-      return DT_DOUBLE;
+      error_exit(-1, -1, "Minus vyžaduje Int nebo Double", ERR_SEM_TYPE);
    }
 }
 
@@ -232,7 +232,7 @@ DataType_t semantic_plus_type(DataType_t left, DataType_t right)
    }
    return semantic_numeric_reselt(left, right);
 }
-// <, >, <=, >=
+// Ověří kompatibilitu typů pro <, >, <=, >=
 bool semantic_comparison(DataType_t left, DataType_t right)
 {
    if ((semantic_is_numeric(left) && semantic_is_numeric(right)) || (left == DT_STRING && right == DT_STRING))
@@ -252,10 +252,61 @@ bool semantic_equality(DataType_t left, DataType_t right)
    return false;
 }
 
+// Zjistí typy obou operandu a podle operatoru určí typ visledku
+DataType_t semantic_check_binary(AstNode_t *node)
+{
+   DataType_t right_type = semantic_expesion(node->data.expr.right);
+   DataType_t left_type = semantic_expesion(node->data.expr.left);
 
+   switch (node->data.expr.op)
+   {
+   case T_ADD:
+      if (semantic_plus_type(left_type, right_type) != DT_UNKNOWN)
+      {
+         return semantic_plus_type(left_type, right_type);
+      }
+      else
+      {
+         error_exit(node->y, node->x, "Nekompatibilni typy pro scitani", ERR_SEM_TYPE);
+      }
+   case T_SUB:
+   case T_MUL:
+   case T_DIV:
+      if (semantic_numeric_reselt(left_type, right_type)!= DT_UNKNOWN){
+         return semantic_numeric_reselt(left_type,right_type);
+      }
+      else
+      {
+         error_exit(node->y, node->x, "Nekompatibilni typy aritmetickych operavi", ERR_SEM_TYPE);
+      }
 
+   case T_LT:
+   case T_GT:
+   case T_LE:
+   case T_GE:
+      if (semantic_comparison(left_type, right_type) == true)
+      {
+         return DT_BOOL;
+      }
+      else
+      {
+         error_exit(node->y, node->x, "Nedaji se porovnavat", ERR_SEM_TYPE);
+      }
+   case T_EQ:
+   case T_NEQ:
+      if (semantic_equality(left_type, right_type) == true)
+      {
+         return DT_BOOL;
+      }
+      else
+      {
+         error_exit(node->y, node->x, "Nedaji se porovnavat", ERR_SEM_TYPE);
+      }
 
-
+   default:
+      return DT_UNKNOWN;
+   }
+}
 
 DataType_t semantic_expesion(AstNode_t *node)
 {
