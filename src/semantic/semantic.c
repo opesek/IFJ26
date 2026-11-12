@@ -18,6 +18,11 @@
 #include "../common/error.h"
 #include "../common/memory.h"
 
+DataType_t semantic_expesion(AstNode_t *node, ScopeStack *scopes);
+DataType_t semantic_unary_check(AstNode_t *node, ScopeStack *scopes);
+DataType_t semantic_check_binary(AstNode_t *node, ScopeStack *scopes);
+DataType_t semantic_changing_type(AstNode_t *node, ScopeStack *scopes);
+
 // Projde seznam parametrů a vratí jejich počet
 size_t semantic_parametr_count(AstNodeList_t *params)
 {
@@ -253,10 +258,10 @@ bool semantic_equality(DataType_t left, DataType_t right)
 }
 
 // Zjistí typy obou operandu a podle operatoru určí typ visledku
-DataType_t semantic_check_binary(AstNode_t *node)
+DataType_t semantic_check_binary(AstNode_t *node, ScopeStack *scopes)
 {
-   DataType_t right_type = semantic_expesion(node->data.expr.right);
-   DataType_t left_type = semantic_expesion(node->data.expr.left);
+   DataType_t right_type = semantic_expesion(node->data.expr.right, scopes);
+   DataType_t left_type = semantic_expesion(node->data.expr.left, scopes);
 
    switch (node->data.expr.op)
    {
@@ -272,8 +277,9 @@ DataType_t semantic_check_binary(AstNode_t *node)
    case T_SUB:
    case T_MUL:
    case T_DIV:
-      if (semantic_numeric_reselt(left_type, right_type)!= DT_UNKNOWN){
-         return semantic_numeric_reselt(left_type,right_type);
+      if (semantic_numeric_reselt(left_type, right_type) != DT_UNKNOWN)
+      {
+         return semantic_numeric_reselt(left_type, right_type);
       }
       else
       {
@@ -307,8 +313,41 @@ DataType_t semantic_check_binary(AstNode_t *node)
       return DT_UNKNOWN;
    }
 }
+// Zjisti typ operandu a zkontroluje unarni operaci
+DataType_t semantic_unary_check(AstNode_t *node, ScopeStack *scopes)
+{
+   DataType_t operand_type = semantic_expesion(node->data.expr.right, scopes);
+   if (node->data.expr.op == T_SUB)
+   {
+      return semantic_minus_type(operand_type);
+   }
+   else
+   {
+      error_exit(node->y, node->x, "Neznamy unarni operator", ERR_INTERNAL);
+   }
+}
 
-DataType_t semantic_expesion(AstNode_t *node)
+// Vyhleda promennou a vrati jeji typ, napr. typ x ve vyrazu x + 1.
+DataType_t semantic_changing_type(AstNode_t *node, ScopeStack *scopes)
+{
+   char *name = node->data.var_reference.name;
+   SymbolData *symbol = scopestack_lookup(scopes, name);
+   if (symbol == NULL)
+   {
+      error_exit(node->y, node->x, "Používáme nedefinovanou proměnou", ERR_SEM_UNDEF);
+   }
+   if (symbol->kind != SYM_VAR)
+   {
+      error_exit(node->y, node->x, "Identifikátor není proměná ", ERR_SEM_UNDEF);
+   }
+   else
+   {
+      return symbol->data_type;
+   }
+}
+
+// Podle druhu vyrazu zavola odpovídajici kontrolu a vrati jeho typ
+DataType_t semantic_expesion(AstNode_t *node, ScopeStack *scopes)
 {
    if (node == NULL)
    {
@@ -322,6 +361,12 @@ DataType_t semantic_expesion(AstNode_t *node)
    case AST_LIT_STRING:
    case AST_LIT_UNIT:
       return semantic_AST_to_sem_type(node);
+   case AST_BIN_OP:
+      return semantic_check_binary(node, scopes);
+   case AST_UN_OP:
+      return semantic_unary_check(node, scopes);
+   case AST_VAR_REF:
+      return semantic_changing_type(node, scopes);
 
    default:
       // Dodelat-Promenne operace a volani funkci
@@ -333,7 +378,7 @@ void semantic_check_declaration(AstNode_t *node, ScopeStack *scopes)
 {
    if (node == NULL || scopes == NULL)
    {
-      error_exit(node->y, -1, "Chybi uzel deklarace nebo rozsahy promennych", ERR_INTERNAL);
+      error_exit(-1, -1, "Chybi uzel deklarace nebo rozsahy promennych", ERR_INTERNAL);
    }
    if (node->kind != AST_DECL)
    {
@@ -348,7 +393,7 @@ void semantic_check_declaration(AstNode_t *node, ScopeStack *scopes)
 
    DataType_t target = node->data.decl.declared_type;
    AstNode_t *expression = node->data.decl.init_expr;
-   DataType_t source = semantic_expesion(expression);
+   DataType_t source = semantic_expesion(expression, scopes);
 
    if (source == DT_UNKNOWN)
    {
@@ -376,5 +421,52 @@ void semantic_check_declaration(AstNode_t *node, ScopeStack *scopes)
    if (!scopestack_insert_current(scopes, symbol.key, symbol))
    {
       error_exit(node->y, -1, "Redefinice promenne v aktualnim rozsahu", ERR_SEM_REDEF);
+   }
+}
+// Zkontroluje přiřazení nové hodnoty do existujici proměnne
+void semantic_check_variable_assignment(AstNode_t *node, ScopeStack *scopes)
+{
+   char *name = node->data.assign.name;
+   AstNode_t *expression = node->data.assign.value_expr;
+   SymbolData *symbol = scopestack_lookup(scopes, name);
+   if (symbol == NULL)
+   {
+      error_exit(node->y, node->x, "Proměná není defonována", ERR_SEM_UNDEF);
+   }
+   if (symbol->kind != SYM_VAR)
+   {
+      error_exit(node->y, node->x, "Identifikator neni proměná", ERR_SEM_UNDEF);
+   }
+   if (!symbol->is_mutable)
+   {
+      error_exit(node->y, node->x, "Proměná nejde přepisovat", ERR_SEM_MUT);
+   }
+   DataType_t target = symbol->data_type;
+   DataType_t source = semantic_expesion(expression, scopes);
+   if (!semantic_can_assign(target, source))
+   {
+      error_exit(node->y, node->x, "Typ výrazu neodpovídá typu proměné", ERR_SEM_TYPE);
+   }
+   return;
+}
+
+// Zjistí druh prříkazu a předá to ke kontrole
+void semantic_check_statement(AstNode_t *node, ScopeStack *scopes)
+{
+   if (node == NULL || scopes == NULL)
+   {
+      error_exit(-1, -1, "Chybi prikaz nebo rozsahy promennych", ERR_INTERNAL);
+   }
+   switch (node->kind)
+   {
+   case AST_DECL:
+      semantic_check_declaration(node, scopes);
+
+   case AST_ASSIGN:
+      semantic_check_variable_assignment(node, scopes);
+      break;
+
+   default:
+      break;
    }
 }
