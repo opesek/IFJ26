@@ -22,6 +22,7 @@ DataType_t semantic_expesion(AstNode_t *node, ScopeStack *scopes);
 DataType_t semantic_unary_check(AstNode_t *node, ScopeStack *scopes);
 DataType_t semantic_check_binary(AstNode_t *node, ScopeStack *scopes);
 DataType_t semantic_changing_type(AstNode_t *node, ScopeStack *scopes);
+void semantic_check_block(AstNode_t *node, ScopeStack *scopes);
 
 // Projde seznam parametrů a vratí jejich počet
 size_t semantic_parametr_count(AstNodeList_t *params)
@@ -450,6 +451,62 @@ void semantic_check_variable_assignment(AstNode_t *node, ScopeStack *scopes)
    return;
 }
 
+void semantic_check_block(AstNode_t *node, ScopeStack *scopes)
+{
+   if (node == NULL || scopes == NULL)
+   {
+      error_exit(-1, -1, "Chybi block nebo rozsahy promennych", ERR_INTERNAL);
+   }
+   if (node->kind != AST_BLOCK)
+   {
+      error_exit(node->y, node->x, "Očekává blok", ERR_INTERNAL);
+   }
+   scopestack_push(scopes);
+   AstNodeList_t *current = node->data.block.statements;
+   while (current != NULL)
+   {
+      semantic_check_statement(current->node, scopes);
+      current = current->next;
+   }
+   scopestack_pop(scopes);
+}
+// Kontroluje podmínku if a obě jeho větve
+void semantic_if_check(AstNode_t *node, ScopeStack *scopes)
+{
+   if (node == NULL || scopes == NULL)
+   {
+      error_exit(-1, -1, "Chybi if nebo rozsahy promennych", ERR_INTERNAL);
+   }
+   AstNode_t *condition = node->data.if_stmt.condition;
+   DataType_t if_type = semantic_expesion(condition, scopes);
+
+   if (if_type != DT_BOOL)
+   {
+      error_exit(node->y, node->x, "Podminka if musi mit typ Boolean", ERR_SEM_TYPE);
+   }
+   if (node->data.if_stmt.then_block != NULL)
+   {
+      semantic_check_block(node->data.if_stmt.then_block, scopes);
+   }
+}
+
+// Kontroluje podmínku while a jeho telo
+void semantic_while_check(AstNode_t *node, ScopeStack *scopes)
+{
+   if (node == NULL || scopes == NULL)
+   {
+      error_exit(-1, -1, "Chybi while nebo rozsahy promennych", ERR_INTERNAL);
+   }
+   AstNode_t *condition = node->data.while_stmt.condition;
+   DataType_t while_type = semantic_expesion(condition, scopes);
+
+   if (while_type != DT_BOOL)
+   {
+      error_exit(node->y, node->x, "Podminka while musi mit typ Boolean", ERR_SEM_TYPE);
+   }
+   semantic_check_block(node->data.while_stmt.body_block, scopes);
+}
+
 // Zjistí druh prříkazu a předá to ke kontrole
 void semantic_check_statement(AstNode_t *node, ScopeStack *scopes)
 {
@@ -465,6 +522,12 @@ void semantic_check_statement(AstNode_t *node, ScopeStack *scopes)
    case AST_ASSIGN:
       semantic_check_variable_assignment(node, scopes);
       break;
+   case AST_BLOCK:
+      semantic_check_block(node, scopes);
+   case AST_IF:
+      semantic_if_check(node, scopes);
+   case AST_WHILE:
+      semantic_while_check(node, scopes);
 
    default:
       break;
