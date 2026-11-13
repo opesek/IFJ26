@@ -22,11 +22,10 @@ DataType_t semantic_expesion(AstNode_t *node, ScopeStack *scopes, SymTable *glob
 DataType_t semantic_unary_check(AstNode_t *node, ScopeStack *scopes, SymTable *global_func_table);
 DataType_t semantic_check_binary(AstNode_t *node, ScopeStack *scopes, SymTable *global_func_table);
 DataType_t semantic_changing_type(AstNode_t *node, ScopeStack *scopes);
-void semantic_check_block(AstNode_t *node, ScopeStack *scopes, SymTable *global_func_table);
+void semantic_check_block(AstNode_t *node, ScopeStack *scopes, SymTable *global_func_table, DataType_t return_type);
 void semantic_check_function(AstNode_t *node, ScopeStack *scopes, SymTable *global_func_table);
-void semantic_check_statements(AstNodeList_t *current, ScopeStack *scopes, SymTable *global_func_table); 
-void semantic_check_statement(AstNode_t *node, ScopeStack *scopes, SymTable *global_func_table);
-
+void semantic_check_statements(AstNodeList_t *current, ScopeStack *scopes, SymTable *global_func_table,DataType_t return_type);
+void semantic_check_statement(AstNode_t *node, ScopeStack *scopes, SymTable *global_func_table, DataType_t return_type);
 
 // Projde seznam parametrů a vratí jejich počet
 size_t semantic_parametr_count(AstNodeList_t *params)
@@ -125,6 +124,38 @@ static void semantic_register_functions(AstNodeList_t *functions, SymTable *tabl
    }
 }
 
+// Overi existenci funkce @main
+void semantic_chack_main(AstNodeList_t *function)
+{
+   size_t main_count = 0;
+   AstNodeList_t *current = function;
+   while (current != NULL)
+   {
+      AstNode_t *func = current->node;
+      if (func->data.function.is_main)
+      {
+         if (func->data.function.params != NULL)
+         {
+            error_exit(-1, -1, "Funkce @main nesmí mít parametry", ERR_SEM_ARGS);
+         }
+         if (func->data.function.ret_type != DT_UNIT)
+         {
+            error_exit(-1, -1, "Funkce @main musí mít datový typ unit", ERR_SEM_TYPE);
+         }
+         main_count++;
+      }
+      current = current->next;
+   }
+   if (main_count == 0)
+   {
+      error_exit(-1, -1, "Chybi funkce @main", ERR_SEM_UNDEF);
+   }
+   if (main_count > 1)
+   {
+      error_exit(-1, -1, "Moc funkcí @main", ERR_SEM_REDEF);
+   }
+}
+
 // Overi koren AST vytvori globalni tabulku a zaregitruje funkce
 void semantic_analyze(AstNode_t *program_root)
 {
@@ -139,6 +170,7 @@ void semantic_analyze(AstNode_t *program_root)
 
    SymTable *global_func_table = symtable_init();
    semantic_register_functions(program_root->data.program.funcs, global_func_table);
+   semantic_chack_main(program_root->data.program.funcs);
 
    ScopeStack *scopes = scopestack_init();
    AstNodeList_t *current = program_root->data.program.funcs;
@@ -361,38 +393,43 @@ DataType_t semantic_changing_type(AstNode_t *node, ScopeStack *scopes)
 }
 
 // Overi volani funkce a vrati jeji navratovy typ|napr. secti(x,y)
-DataType_t semantic_function_call(AstNode_t *node, ScopeStack *scopes, SymTable *global_func_table){
-   if (node == NULL || scopes == NULL||global_func_table==NULL)
+DataType_t semantic_function_call(AstNode_t *node, ScopeStack *scopes, SymTable *global_func_table)
+{
+   if (node == NULL || scopes == NULL || global_func_table == NULL)
    {
       error_exit(-1, -1, "Chybi volání funkce nebo tabulka symbolů", ERR_INTERNAL);
    }
-   char *name =node->data.func_call.func_name;
-   SymbolData *symbol =symtable_search(global_func_table,name);
-   if(symbol==NULL){
-      error_exit(node->y,node->x,"Volana funkce neexistuje",ERR_SEM_UNDEF);
+   char *name = node->data.func_call.func_name;
+   SymbolData *symbol = symtable_search(global_func_table, name);
+   if (symbol == NULL)
+   {
+      error_exit(node->y, node->x, "Volana funkce neexistuje", ERR_SEM_UNDEF);
    }
-   if(symbol->kind !=SYM_FUNC){
-      error_exit(node->y,node->x,"Identifikator neni funkce",ERR_SEM_UNDEF);
+   if (symbol->kind != SYM_FUNC)
+   {
+      error_exit(node->y, node->x, "Identifikator neni funkce", ERR_SEM_UNDEF);
    }
-   size_t arg_count=semantic_parametr_count(node->data.func_call.args);
-   if(arg_count!=symbol->param_count){
-      error_exit(node->y,node->x,"Nesprávný počet argumentů",ERR_SEM_ARGS);
+   size_t arg_count = semantic_parametr_count(node->data.func_call.args);
+   if (arg_count != symbol->param_count)
+   {
+      error_exit(node->y, node->x, "Nesprávný počet argumentů", ERR_SEM_ARGS);
    }
-   AstNodeList_t *argument=node->data.func_call.args;
-   for(size_t i=0;i<arg_count;i++){
-      DataType_t source= semantic_expesion(argument->node, scopes,global_func_table);
+   AstNodeList_t *argument = node->data.func_call.args;
+   for (size_t i = 0; i < arg_count; i++)
+   {
+      DataType_t source = semantic_expesion(argument->node, scopes, global_func_table);
       DataType_t target = symbol->param_types[i];
-      if(!semantic_can_assign(source,target)){
-      error_exit(node->y,node->x,"Nekompatibilni typ argumentu",ERR_SEM_ARGS);
+      if (!semantic_can_assign(source, target))
+      {
+         error_exit(node->y, node->x, "Nekompatibilni typ argumentu", ERR_SEM_ARGS);
       }
-      argument= argument->next;
+      argument = argument->next;
    }
    return symbol->data_type;
-
 }
 
 // Podle druhu vyrazu zavola odpovídajici kontrolu a vrati jeho typ
-DataType_t semantic_expesion(AstNode_t *node, ScopeStack *scopes,SymTable *global_func_table)
+DataType_t semantic_expesion(AstNode_t *node, ScopeStack *scopes, SymTable *global_func_table)
 {
    if (node == NULL)
    {
@@ -413,7 +450,7 @@ DataType_t semantic_expesion(AstNode_t *node, ScopeStack *scopes,SymTable *globa
    case AST_VAR_REF:
       return semantic_changing_type(node, scopes);
    case AST_FUNC_CALL:
-      return semantic_function_call(node,scopes,global_func_table);
+      return semantic_function_call(node, scopes, global_func_table);
 
    default:
       // Dodelat-Promenne operace a volani funkci
@@ -440,7 +477,7 @@ void semantic_check_declaration(AstNode_t *node, ScopeStack *scopes, SymTable *g
 
    DataType_t target = node->data.decl.declared_type;
    AstNode_t *expression = node->data.decl.init_expr;
-   DataType_t source = semantic_expesion(expression, scopes,global_func_table);
+   DataType_t source = semantic_expesion(expression, scopes, global_func_table);
 
    if (source == DT_UNKNOWN)
    {
@@ -489,7 +526,7 @@ void semantic_check_variable_assignment(AstNode_t *node, ScopeStack *scopes, Sym
       error_exit(node->y, node->x, "Proměná nejde přepisovat", ERR_SEM_MUT);
    }
    DataType_t target = symbol->data_type;
-   DataType_t source = semantic_expesion(expression, scopes,global_func_table);
+   DataType_t source = semantic_expesion(expression, scopes, global_func_table);
    if (!semantic_can_assign(target, source))
    {
       error_exit(node->y, node->x, "Typ výrazu neodpovídá typu proměné", ERR_SEM_TYPE);
@@ -498,16 +535,16 @@ void semantic_check_variable_assignment(AstNode_t *node, ScopeStack *scopes, Sym
 }
 
 // Postupne zkontroluje prikazy v seznamu, rozsah uz musi existovat
-void semantic_check_statements(AstNodeList_t *current, ScopeStack *scopes, SymTable *global_func_table)
+void semantic_check_statements(AstNodeList_t *current, ScopeStack *scopes, SymTable *global_func_table,DataType_t return_type)
 {
    while (current != NULL)
    {
-      semantic_check_statement(current->node, scopes, global_func_table);
+      semantic_check_statement(current->node, scopes,global_func_table, return_type);
       current = current->next;
    }
 }
 
-void semantic_check_block(AstNode_t *node, ScopeStack *scopes, SymTable *global_func_table)
+void semantic_check_block(AstNode_t *node, ScopeStack *scopes, SymTable *global_func_table, DataType_t return_type)
 {
    if (node == NULL || scopes == NULL)
    {
@@ -518,50 +555,100 @@ void semantic_check_block(AstNode_t *node, ScopeStack *scopes, SymTable *global_
       error_exit(node->y, node->x, "Očekává blok", ERR_INTERNAL);
    }
    scopestack_push(scopes);
-   semantic_check_statements(node->data.block.statements, scopes, global_func_table);
+   semantic_check_statements(node->data.block.statements, scopes, global_func_table,return_type);
    scopestack_pop(scopes);
 }
 // Kontroluje podmínku if a obě jeho větve
-void semantic_if_check(AstNode_t *node, ScopeStack *scopes, SymTable *global_func_table)
+void semantic_if_check(AstNode_t *node, ScopeStack *scopes, SymTable *global_func_table, DataType_t return_type)
 {
    if (node == NULL || scopes == NULL)
    {
       error_exit(-1, -1, "Chybi if nebo rozsahy promennych", ERR_INTERNAL);
    }
    AstNode_t *condition = node->data.if_stmt.condition;
-   DataType_t if_type = semantic_expesion(condition, scopes,global_func_table);
+   DataType_t if_type = semantic_expesion(condition, scopes, global_func_table);
 
    if (if_type != DT_BOOL)
    {
       error_exit(node->y, node->x, "Podminka if musi mit typ Boolean", ERR_SEM_TYPE);
    }
-   semantic_check_block(node->data.if_stmt.then_block, scopes, global_func_table);
+   semantic_check_block(node->data.if_stmt.then_block, scopes, global_func_table, return_type);
 
    if (node->data.if_stmt.else_block != NULL)
    {
-      semantic_check_block(node->data.if_stmt.else_block, scopes, global_func_table);
+      semantic_check_block(node->data.if_stmt.else_block, scopes, global_func_table, return_type);
    }
 }
 
 // Kontroluje podmínku while a jeho telo
-void semantic_while_check(AstNode_t *node, ScopeStack *scopes, SymTable *global_func_table)
+void semantic_while_check(AstNode_t *node, ScopeStack *scopes, SymTable *global_func_table, DataType_t return_type)
 {
    if (node == NULL || scopes == NULL)
    {
       error_exit(-1, -1, "Chybi while nebo rozsahy promennych", ERR_INTERNAL);
    }
    AstNode_t *condition = node->data.while_stmt.condition;
-   DataType_t while_type = semantic_expesion(condition, scopes,global_func_table);
+   DataType_t while_type = semantic_expesion(condition, scopes, global_func_table);
 
    if (while_type != DT_BOOL)
    {
       error_exit(node->y, node->x, "Podminka while musi mit typ Boolean", ERR_SEM_TYPE);
    }
-   semantic_check_block(node->data.while_stmt.body_block, scopes, global_func_table);
+   semantic_check_block(node->data.while_stmt.body_block, scopes, global_func_table, return_type);
+}
+
+// Zkontroluje typ vyrazu vraceneho prikazem return
+void semantic_check_return(AstNode_t *node, ScopeStack *scopes, SymTable *global_func_table, DataType_t return_type)
+{
+   if (node == NULL || scopes == NULL || global_func_table == NULL)
+   {
+      error_exit(-1, -1, "Chybi return nebo tabulka simbolu", ERR_INTERNAL);
+   }
+   if (node->kind != AST_RETURN)
+   {
+      error_exit(node->y, node->x, "Ošekává se return", ERR_INTERNAL);
+   }
+   // Funkce obsahujici return musi mit uvedeny navratovy typ.
+   if (return_type == DT_UNKNOWN)
+   {
+      error_exit(node->y, node->x,
+                 "Funkce s return musi mit uvedeny navratovy typ",
+                 ERR_SEM_TYPE);
+      return;
+   }
+
+   AstNode_t *expression = node->data.ret_stmt.expr;
+   DataType_t source = semantic_expesion(expression, scopes, global_func_table);
+
+   if (source == DT_UNKNOWN)
+   {
+      error_exit(node->y, node->x,
+                 "Nelze urcit typ vraceneho vyrazu", ERR_SEM_TYPE);
+      return;
+   }
+   if (source == DT_BOOL)
+   {
+      error_exit(node->y, node->x,
+                 "Nelze vracet hodnotu typu Boolean", ERR_SEM_TYPE);
+      return;
+   }
+
+   if (return_type == DT_UNIT) // U funkce s explicitnim typem Unit se hodnota zahodi
+   {
+      return;
+   }
+
+   if (!semantic_can_assign(return_type, source))
+   {
+      error_exit(node->y, node->x,
+                 "Typ vraceneho vyrazu neodpovida typu funkce",
+                 ERR_SEM_TYPE);
+      return;
+   }
 }
 
 // Zjistí druh prříkazu a předá to ke kontrole
-void semantic_check_statement(AstNode_t *node, ScopeStack *scopes, SymTable *global_func_table)
+void semantic_check_statement(AstNode_t *node, ScopeStack *scopes, SymTable *global_func_table, DataType_t return_type)
 {
    if (node == NULL || scopes == NULL)
    {
@@ -576,14 +663,18 @@ void semantic_check_statement(AstNode_t *node, ScopeStack *scopes, SymTable *glo
       semantic_check_variable_assignment(node, scopes, global_func_table);
       break;
    case AST_BLOCK:
-      semantic_check_block(node, scopes, global_func_table);
+      semantic_check_block(node, scopes, global_func_table, return_type);
       break;
    case AST_IF:
-      semantic_if_check(node, scopes, global_func_table);
+      semantic_if_check(node, scopes, global_func_table, return_type);
       break;
    case AST_WHILE:
-      semantic_while_check(node, scopes, global_func_table);
+      semantic_while_check(node, scopes, global_func_table, return_type);
       break;
+   case AST_RETURN:
+      semantic_check_return(node, scopes, global_func_table, return_type);
+      break;
+
    default:
       break;
    }
@@ -628,6 +719,6 @@ void semantic_check_function(AstNode_t *node, ScopeStack *scopes, SymTable *glob
    {
       error_exit(body->y, body->x, "Ocekavan blok tela funkce", ERR_INTERNAL);
    }
-   semantic_check_statements(body->data.block.statements, scopes, global_func_table);
+   semantic_check_statements(body->data.block.statements, scopes, global_func_table,node->data.function.ret_type);
    scopestack_pop(scopes);
 }
