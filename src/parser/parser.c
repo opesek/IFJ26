@@ -78,18 +78,27 @@ static AstNode_t* parse_var_declaration(parser_context_t *ctx){
 
    // Jestli existue [ : typ ], nacteme typ
    if (check_consume_or_skip(T_COL, ctx) == OK){
-      if (check_consume_or_skip(T_INT, ctx) == OK){
-         decl_node->data.decl.declared_type = DT_INT;
-      } else if (check_consume_or_skip(T_DOUBLE, ctx) == OK){
-         decl_node->data.decl.declared_type = DT_DOUBLE;
-      } else if (check_consume_or_skip(T_STRING, ctx) == OK){
-         decl_node->data.decl.declared_type = DT_STRING;
-      } else if (check_consume_or_skip(T_UNIT, ctx) == OK){
-         decl_node->data.decl.declared_type = DT_UNIT;
-      } else if (check_consume_or_skip(T_BOOLEAN, ctx) == OK){
-         decl_node->data.decl.declared_type = DT_BOOL;
-      } else {
-         // TODO bullshit happened
+      switch (ctx->token.type){
+         case T_INT:
+            decl_node->data.decl.declared_type = DT_INT;
+            break;
+         case T_DOUBLE:
+            decl_node->data.decl.declared_type = DT_DOUBLE;
+            break;
+         case T_STRING:
+            decl_node->data.decl.declared_type = DT_STRING;
+            break;
+         case T_UNIT:
+            decl_node->data.decl.declared_type = DT_UNIT;
+            break;
+         case T_BOOLEAN:
+            decl_node->data.decl.declared_type = DT_BOOL;
+            break;
+         case T_ANY: // TODO lexer musi dodat
+            decl_node->data.decl.declared_type = DT_ANY;
+         default:
+            // TODO bullshit happened
+            break;
       }
    }
 
@@ -226,7 +235,7 @@ static AstNode_t* parse_block(parser_context_t *ctx){
          } break;
 
          case T_WHILE:{
-            AstNode_t *while_node = parse_if_statement(ctx);
+            AstNode_t *while_node = parse_while(ctx);
             ast_list_append(&block_node->data.block.statements, while_node);
          } break;
 
