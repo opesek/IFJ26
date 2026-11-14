@@ -154,3 +154,39 @@ static bool symtable_insert(AVLNode_t** root, SymbolData_t* data){
 
     return was_inserted;
 }
+
+
+static SymbolData_t* symtable_search(AVLNode_t* root, const char* key){
+    if(!root || !key) return NULL;
+
+    AVLNode_t* current = root;
+    
+    while(current){
+        int compare = strcmp(key, current->data.key);
+        
+        if(compare < 0){
+            current = current->left;
+        }
+        else if (compare > 0){
+            current = current->right;
+        }
+        else{
+            return &current->data;
+        }
+    }
+
+    return NULL;
+}
+
+// Frees all nodes inside the AVL tree (Symtable)
+static void symtable_free(AVLNode_t* root){
+    if(!root) return;
+
+    // Post order
+    symtable_free(root->left);
+    symtable_free(root->right);
+
+    mem_free(root->data.as.func.param_types);
+    mem_free(root->data.as.func.func_ast_node);
+    mem_free(root);
+}
