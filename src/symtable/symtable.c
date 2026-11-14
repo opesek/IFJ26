@@ -5,7 +5,10 @@
  * Reviewer: Ondřej Pešek
  * Date: 06.10.26
  * 
- * Description: 
+ * Description: This program defines all ScopeStack API functions that are being called by "semantic.c" alongside with helper functions
+ * that operate the AVL Tree (Symtable) and the ScopeStack.
+ * The core hierarchy includes ScopeStack, ScopeStackFrame, AVLNode. ScopeStack contains multiple ScopeStackFrames (scopes in the code) and each frame
+ * contains a pointer to a next frame and a AVL Tree root (Symtable root). AVLNode has the SymbolData as its contents, which is defined in the "symtable.h"
  * 
  */
 
@@ -189,4 +192,74 @@ static void symtable_free(AVLNode_t* root){
     mem_free(root->data.as.func.param_types);
     mem_free(root->data.as.func.func_ast_node);
     mem_free(root);
+}
+
+
+// -----ScopeStack API Functions-----
+
+
+ScopeStack_t* scopestack_init(void){
+    ScopeStack_t* scope_stack = mem_alloc(sizeof(*scope_stack));
+    
+    return scope_stack;
+}
+
+void scopestack_push(ScopeStack_t* stack){
+    if (!stack || !stack->head) return;
+
+    ScopeStackFrame_t* stack_frame = mem_alloc(sizeof(*stack_frame));
+
+    stack_frame->next = stack->head;
+    stack->head = stack_frame;
+}
+
+void scopestack_pop(ScopeStack_t* stack){
+    if (!stack || !stack->head) return;
+
+    ScopeStackFrame_t* old_head = stack->head;
+    stack->head = old_head->next;
+
+    symtable_free(old_head->symtable);
+    mem_free(old_head);
+
+}
+
+bool scopestack_insert(ScopeStack_t* stack, SymbolData_t* data){
+    if(!stack || !stack->head) return false;
+
+    return symtable_insert(&stack->head->symtable, data);
+}
+
+
+SymbolData_t* scopestack_lookup(ScopeStack_t* stack, const char* key){
+    if (!stack || !stack->head) return NULL;
+
+    ScopeStackFrame_t* scope_frame = stack->head;
+    SymbolData_t* data = NULL;
+
+    // Cycles every frame in the stack and perform search in it
+    while(scope_frame){
+        data = symtable_search(scope_frame->symtable, key);
+        if(data) break;
+        scope_frame = scope_frame->next;
+    }
+
+    return data;
+}
+
+SymbolData_t* scopestack_lookup_current(ScopeStack_t* stack, const char* key){
+    if (!stack || !stack->head) return NULL;
+    
+    ScopeStackFrame_t* scope_frame = stack->head;
+    SymbolData_t* data = symtable_search(scope_frame->symtable, key);
+
+    return data;
+}
+
+void scopestack_free(ScopeStack_t* stack){
+    if(!stack) return;
+
+    while(!stack->head){
+        scopestack_pop(stack);
+    }
 }
