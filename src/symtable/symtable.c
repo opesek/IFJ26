@@ -106,3 +106,51 @@ static AVLNode_t* balance_tree(AVLNode_t* root) {
     // Already balanced
     return root;
 }
+
+
+static AVLNode_t* create_node(const SymbolData_t* data){
+    AVLNode_t* node = mem_alloc(sizeof(*node));
+    node->data = *data;
+    node->height = 1;
+
+    return node;
+}
+
+// Traverse recursively, create node at the correct spot, balance tree
+static AVLNode_t* insert_recursive(AVLNode_t* node, const SymbolData_t* data, bool* was_inserted){
+
+    // Correct spot, create a node
+    if (!node){
+        *was_inserted = true;
+        return create_node(data);
+    }
+
+    int compare = strcmp(data->key, node->data.key);
+
+    if(compare < 0){
+        node->left = insert_recursive(node->left, data, was_inserted);
+    }
+    else if(compare > 0){
+        node->right = insert_recursive(node->right, data, was_inserted);
+    }
+    else{
+        *was_inserted = false;
+        return node;
+    }
+
+    // balance tree is node was inserted, skip balancing otherwise
+    if(*was_inserted){
+        return balance_tree(node);
+    }
+    else return node;
+}
+
+// Takes double-pointer to make rotations at the root possible
+static bool symtable_insert(AVLNode_t** root, SymbolData_t* data){
+    if (!root || !data || !data->key) return false;
+
+    bool was_inserted = false;
+    *root = insert_recursive(*root, data, &was_inserted);
+
+    return was_inserted;
+}
