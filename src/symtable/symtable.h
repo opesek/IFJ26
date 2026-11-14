@@ -20,22 +20,22 @@ typedef enum { SYM_VAR, SYM_FUNC } SymbolType_t;
 
 typedef struct SymbolData {
 
-        char* key;
-SymbolType_t kind;
+    char* key;
+    SymbolType_t kind;
     DataType_t data_type;
-char* codegen_name;
+    char* codegen_name;
 
     union{
         struct {
-    bool is_mutable;
-    bool is_init;
+            bool is_mutable;
+            bool is_init;
         } var;
-    
-struct {
+
+        struct {
             bool is_defined;
-    size_t param_count;
-    DataType_t* param_types;
-    AstNode_t* func_ast_node;
+            size_t param_count;
+            DataType_t* param_types;
+            AstNode_t* func_ast_node;
         } func;
     } as;
 
