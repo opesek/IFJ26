@@ -5,7 +5,8 @@
  * Reviewer: Matyáš Vrňák
  * Date: 06.10.26
  * 
- * Description: 
+ * Description: This program parses expressions after being called by "parser.c" using Recursive Descent 
+ * to ensure correct operator precedence.
  * 
  */
 
@@ -151,22 +152,22 @@ static AstNode_t* new_literal(Token_t* token){
     // TODO change to AstNode_t* ast_new_node(AstNodeKind_t kind, int pos_x, int pos_y) function calls
     if(token->type == T_INTLIT){
         node->kind = AST_LIT_INT;
-        node->line = token->pos_y;
+        node->x = token->pos_y;
         node->data.literal.int_val = token->val.int_val;
     } 
     else if(token->type == T_DLIT){
         node->kind = AST_LIT_DOUBLE;
-        node->line = token->pos_y;
+        node->x = token->pos_y;
         node->data.literal.double_val = token->val.double_val;
     } 
     else if(token->type == T_STRLIT){
         node->kind = AST_LIT_STRING;
-        node->line = token->pos_y;
+        node->x = token->pos_y;
         node->data.literal.str_val = token->val.str_val;
     }
     else if(token->type == T_ULIT){
         node->kind = AST_LIT_UNIT;
-        node->line = token->pos_y;
+        node->x = token->pos_y;
     }
 
     // Error handling already done in parse_primary() func
@@ -178,7 +179,7 @@ static AstNode_t* new_identifier(Token_t* token){
     AstNode_t* node = mem_alloc(sizeof(AstNode_t));
 
     node->kind = AST_VAR_REF;
-    node->line = token->pos_y;
+    node->x = token->pos_y;
     node->data.var_reference.name = token->token_string;
 
     return node;
