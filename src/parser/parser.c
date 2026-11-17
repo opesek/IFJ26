@@ -27,9 +27,9 @@ typedef struct {
 } parser_context_t;
 
 static char *builtin_keywords[] = {
-    BUILTIN_PRINT, BUILTIN_READLINE, BUILTIN_READINT, BUILTIN_READDOUBLE,
-    BUILTIN_TOSTR, BUILTIN_TOINT, BUILTIN_STRLENGTH, BUILTIN_SUBSTR,
-    BUILTIN_ORD, BUILTIN_CHR,
+    "print", "readLine", "readInt", "readDouble",
+    "toStr", "toInt", "strLength", "substr",
+    "ord", "chr",
 };
 
 #define BUILTIN_KEYWORDS_LEN (sizeof(builtin_keywords)/sizeof(builtin_keywords[0]))
