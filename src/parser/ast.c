@@ -39,8 +39,7 @@ void ast_list_append(AstNodeList_t** list, AstNode_t* node){
     // Jestli node == NULL nastavime node
     if (!(*list)->node){
         (*list)->node = node;
-        (*list)->next = ast_new_list();
-        return;
+                return;
     }
 
     // Loopneme az na konec listu, nastavime node a dame nachystame nasledujici list
@@ -50,5 +49,4 @@ void ast_list_append(AstNodeList_t** list, AstNode_t* node){
     }
 
     cur->node = node;
-    cur->next = ast_new_list();
-}
+    }
