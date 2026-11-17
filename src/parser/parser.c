@@ -135,12 +135,22 @@ static AstNode_t* parse_if_statement(parser_context_t *ctx){
 
    // Expression konci s tim ze nacte token "then", mi si ho jenom zkontrolujeme
    if (ctx->token.type != T_THEN){
-      error
+      error_exit(ctx->token.pos_x, ctx->token.pos_y, "expected 'then'", ERR_SYNTAX);
    }
+
+   check_and_consume(T_EOL, ctx, "expected end of line");
+
+   check_and_consume(T_INDENT, ctx, "expected indented block");
    
    AstNode_t* if_block = parse_block(ctx);
 
-   check_and_consume(T_ELSE, ctx);
+   check_and_consume(T_ELSE, ctx, "expected 'else' after if block");
+
+   check_and_consume(T_EOL, ctx, "expected end of line");
+
+   check_and_consume(T_INDENT, ctx, "expected indented block");
+
+   // TODO rozsireni
 
    AstNode_t* else_block = parse_block(ctx);
 
@@ -149,6 +159,8 @@ static AstNode_t* parse_if_statement(parser_context_t *ctx){
    if_node->data.if_stmt.condition = condition_node;
    if_node->data.if_stmt.then_block = if_block;
    if_node->data.if_stmt.else_block = else_block;
+
+   check_and_consume(T_EOL, ctx, "expected end of line");
 
    return if_node;
 }
