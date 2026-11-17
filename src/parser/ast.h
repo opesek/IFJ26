@@ -26,32 +26,21 @@ typedef enum {
 } DataType_t;
 
 typedef enum {
-    OP_ADD, OP_SUB, 
-    OP_MUL, OP_DIV,
-    OP_LT, OP_GT, OP_LE, OP_GE,
-    OP_EQ, OP_NEQ, 
-} OpType_t;
-
-typedef enum {
-    AST_PROGRAM,
-    AST_IMPORT,
-    AST_FUNCTION,
-    AST_BLOCK,
-    AST_DECL,
-    AST_ASSIGN,
-    AST_IF,
-    AST_WHILE,
-    AST_RETURN,
+    AST_PROGRAM, AST_IMPORT, AST_FUNCTION, AST_BLOCK,
+    AST_PARAM,
+    AST_DECL, AST_ASSIGN, AST_IF, AST_WHILE, AST_RETURN,
     AST_FUNC_CALL,
-    AST_BIN_OP,
-    AST_UN_OP,
-    AST_VAR_REF,
+    AST_BIN_OP, AST_UN_OP, AST_INT2FLOAT, AST_VAR_REF,
     AST_LIT_INT, AST_LIT_DOUBLE, AST_LIT_STRING, AST_LIT_UNIT, AST_LIT_BOOL
 } AstNodeKind_t;
 
-/*
+typedef enum {
+    BUILTIN_NONE, // user function
+    BUILTIN_PRINT, BUILTIN_READLINE, BUILTIN_READINT, BUILTIN_READDOUBLE,
+    BUILTIN_TOSTR, BUILTIN_TOINT, BUILTIN_STRLENGTH, BUILTIN_SUBSTR,
+    BUILTIN_ORD, BUILTIN_CHR,
+} Builtin_t;
 
-*/
 
 typedef struct AstNode AstNode_t;
 
@@ -63,17 +52,21 @@ typedef struct AstNodeList {
 struct AstNode {
     AstNodeKind_t kind;
     int x, y;
+    DataType_t type;
 
     union {
+        // AST_PROGRAM
         struct { 
             AstNodeList_t *funcs;
             AstNodeList_t *imports;
         } program;
 
+        // AST_IMPORT
         struct{
             char *name;
         } import;
 
+        // AST_BLOCK
         struct { 
             AstNodeList_t *statements;
         } block;
@@ -87,17 +80,26 @@ struct AstNode {
             AstNode_t* body_block;
         } function;
 
+        // AST_PARAM
+        struct {
+            char *name;
+            DataType_t param_type;
+            char *cg_name;
+        } param;
+
         // AST_DECL
         struct {
             char *name;
+            char *cg_name;
             bool is_mutable;          // true = var, false = val
-            DataType_t declared_type;   // TYPE_UNKNOWN if ': Typ' missing
+            DataType_t decl_type;
             AstNode_t *init_expr;       // Expression or AST_FUNC_CALL
         } decl;
 
         // AST_ASSIGN
         struct {
             char *name;
+            char *cg_name;
             AstNode_t *value_expr;      // Expression or AST_FUNC_CALL
         } assign;
 
@@ -132,9 +134,15 @@ struct AstNode {
             AstNode_t *right;           // NULL for unary operator
         } expr;
 
+        // AST_INT2FLOAT
+        struct { 
+            AstNode_t *operand;
+        } conv;
+
         // AST_VAR_REF
         struct {
-            char *name;
+            char* name;
+            char* cg_name;
         } var_reference;
 
         // Literals
