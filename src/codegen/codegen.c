@@ -38,17 +38,32 @@ static void emit(const char* fmt, ...){
 
 }
 
-// iterate through all statements in a block and emits DEFVAR for every AST_DECL
+// iterate through all statements in a block recursively and emits DEFVAR for every AST_DECL
 static void get_decls(AstNodeList_t* list){
-    AstNodeList_t* cur_node = list;
-    while(cur_node){
-        if(cur_node->node->kind == AST_DECL){
-            emit("DEFVAR LF@%s", cur_node->node->data.decl.cg_name);
+    AstNodeList_t* cur_stmt = list;
+    while(cur_stmt){
+        switch (cur_stmt->node->kind){
+        case AST_DECL:
+            emit("DEFVAR LF@%s", cur_stmt->node->data.decl.cg_name);
+            break;
+        case AST_IF:
+            get_decls(cur_stmt->node->data.if_stmt.then_block->data.block.statements);
+            // NULL check for else block
+            if(cur_stmt->node->data.if_stmt.else_block){
+                get_decls(cur_stmt->node->data.if_stmt.else_block->data.block.statements);
+            }
+            break;
+        case AST_WHILE:
+            get_decls(cur_stmt->node->data.while_stmt.body_block->data.block.statements);
+            break;
+        default: // non-declaring statements
+            break;
         }
-        cur_node = cur_node->next;
+        cur_stmt = cur_stmt->next;
     }
 }
 
+// pops parameters recursively - reverse order
 static void pop_params(AstNodeList_t* param){
     if (!param) return;
     emit("DEFVAR LF@%s", param->node->data.param.cg_name);
@@ -74,7 +89,6 @@ void generate_code(AstNode_t* root){
 
     emit(".IFJcode26"); // prints required header
     gen_program(root);
-
 }
 
 
@@ -108,6 +122,7 @@ static void gen_function(AstNode_t* node){
 
     emit("#--- def %s() ---", node->data.function.name);
     
+    // required prologue
     emit("LABEL $%s", node->data.function.name);
     emit("CREATEFRAME");
     emit("PUSHFRAME");
@@ -132,6 +147,7 @@ static void gen_function(AstNode_t* node){
         cur_stmt = cur_stmt->next;
     }
 
+    // required epilogue
     emit("POPFRAME");
     emit("RETURN");
 }
@@ -146,8 +162,6 @@ static void gen_call(AstNode_t* node){
 static void gen_block(AstNode_t* node){
     if (!node) return;
 
-    get_decls(node->data.block.statements);
-
     // iterate through all statements in block and generate them
     AstNodeList_t* cur_stmt = node->data.block.statements;
     while (cur_stmt){
@@ -158,12 +172,22 @@ static void gen_block(AstNode_t* node){
 
 
 static void gen_statement(AstNode_t* stmt){
+    if (!stmt) return;
+
+    if(is_expr_kind(stmt->kind)){
+        gen_expr(stmt);
+        emit("POPS LF@%%trash");
+        return;
+    }
+
     switch (stmt->kind){
     case AST_DECL:
         gen_expr(stmt->data.decl.init_expr);
+        emit("POPS LF@%s", stmt->data.decl.cg_name);
         break;
     case AST_ASSIGN:
         gen_expr(stmt->data.assign.value_expr);
+        emit("POPS LF@%s", stmt->data.assign.cg_name);
         break;
     case AST_IF:
         break;
@@ -174,10 +198,13 @@ static void gen_statement(AstNode_t* stmt){
     case AST_FUNC_CALL:
         gen_call(stmt);
         break;
-    
+
     default:
-        gen_expr(stmt);
-        emit("POPS LF@%%trash");
         break;
     }
+}
+
+static void gen_expr(AstNode_t* expr){
+    if (!expr) return;
+
 }
