@@ -10,7 +10,7 @@
  */
 
 #include "memory.h"
-#include "error.h"
+#include "ifj_error.h"
 #include <stdlib.h>
 #include <string.h>
 
