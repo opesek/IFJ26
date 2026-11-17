@@ -9,7 +9,7 @@
  * 
  */
 
- #include "error.h"
+ #include "ifj_error.h"
  #include "memory.h"
  #include <stdio.h>
  #include <stdlib.h>
