@@ -160,8 +160,12 @@ static AstNode_t* parse_while(parser_context_t *ctx){
 
    // Expression konci s tim ze nacte token "do", mi si ho jenom zkontrolujeme
    if (ctx->token.type != T_DO){
-      error
+      error_exit(ctx->token.pos_x, ctx->token.pos_y, "expected 'do'", ERR_SYNTAX);
    }
+
+   check_and_consume(T_EOL, ctx, "expected end of line");
+
+   check_and_consume(T_INDENT, ctx, "expected indented block");
 
    AstNode_t *while_block = parse_block(ctx);
 
@@ -169,6 +173,8 @@ static AstNode_t* parse_while(parser_context_t *ctx){
 
    while_node->data.while_stmt.condition = condition_node;
    while_node->data.while_stmt.body_block = while_block;
+
+   check_and_consume(T_EOL, ctx, "expected end of line");
 
    return while_node;
 }
