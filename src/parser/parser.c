@@ -203,7 +203,26 @@ static Builtin_t parse_buitlin_type(char *func_name){
    return BUILTIN_NONE;
 }
 
-static void parse_func_args(AstNodeList_t **args_out, parser_context_t *ctx);
+static void parse_func_call_args(AstNodeList_t **args_out, parser_context_t *ctx){
+   // if we have left par then we loop through parameters until we hit the right one
+   check_and_consume(T_LPAR, ctx, "expected '(' after function name");
+   if( check_consume_or_skip(T_RPAR, ctx) == OK){
+      return;
+   }
+   while (1){
+      AstNode_t *expr = parse_expression_wrap(&ctx->token);
+
+      ast_list_append(args_out, expr);
+
+      // Expression neprecetlo posledni token, diky tomu muzeme jenom zkontrolova takto
+      if (ctx->token.type == T_RPAR){
+         break;
+      } else if (ctx->token.type != T_COMMA){
+         error_exit(ctx->token.pos_x, ctx->token.pos_y, "expected ',' or ')' after function argument", ERR_SYNTAX);
+      }
+   }
+}
+
 static AstNode_t *parse_function_call(parser_context_t *ctx){
    AstNode_t *func_node = ast_new_node(AST_FUNC_CALL, ctx->token.pos_x, ctx->token.pos_y);
 
@@ -211,9 +230,11 @@ static AstNode_t *parse_function_call(parser_context_t *ctx){
    strcpy(func_name, ctx->token.token_string);
    func_node->data.assign.name = func_name;
 
-   parse_func_args(&func_node->data.func_call.args, ctx);
+   parse_func_call_args(&func_node->data.func_call.args, ctx);
 
-   func_node->data.func_call.builtin_type = parse_bultin_type(func_name);
+   func_node->data.func_call.builtin_type = parse_builtin_type(func_name);
+
+   check_and_consume(T_EOL, ctx, "expected end of line");
 
    return func_node;
 }
