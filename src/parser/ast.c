@@ -49,5 +49,5 @@ void ast_list_append(AstNodeList_t** list, AstNode_t* node){
     }
     
     cur->next = ast_new_list();
-    cur->node = node;
+    cur->next->node = node;
 }
