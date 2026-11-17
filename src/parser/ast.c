@@ -20,7 +20,7 @@ AstNodeList_t* ast_new_list(){
     AstNodeList_t *node_list = (AstNodeList_t*)mem_alloc(sizeof(AstNodeList_t));
 
     if (node_list == NULL){
-        error_exit(0, 0, "failed allocating memory", ERR_INTERNAL);
+        error_exit(-1, -1, "failed allocating memory", ERR_INTERNAL);
     }
 
     return node_list;
@@ -42,11 +42,12 @@ void ast_list_append(AstNodeList_t** list, AstNode_t* node){
         return;
     }
 
-    // Loopneme az na konec listu, nastavime node a dame nachystame nasledujici list
+    // Loopneme az na konec listu a nastavime node
     AstNodeList_t *cur = *list;
     while (cur->next != NULL){
         cur = cur->next;
     }
-
+    
+    cur->next = ast_new_list();
     cur->node = node;
 }
