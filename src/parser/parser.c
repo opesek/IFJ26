@@ -297,6 +297,16 @@ static AstNode_t* parse_block(parser_context_t *ctx){
             AstNode_t *return_node = parse_return(ctx);
             ast_list_append(&block_node->data.block.statements, return_node);
          } break;
+
+         case T_LPAR:
+         case T_DLIT:
+         case T_ULIT:
+         case T_INTLIT:
+         case T_STRLIT: {
+            AstNode_t *node = parse_standalone_expression(ctx);
+
+            ast_list_append(&block_node->data.block.statements, node);
+         } break;
          
          default :{
             error_exit(ctx->token.pos_x, ctx->token.pos_y, "unknown token", ERR_SYNTAX);
