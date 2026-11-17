@@ -394,10 +394,16 @@ static void parse_function(AstNode_t *out_node, parser_context_t *ctx){
       out_node->data.function.ret_type = DT_UNKNOWN;
    }
 
-   check_and_consume(T_EQ, ctx);
-   check_and_consume(T_INDENT, ctx);
+   AstNode_t *block = NULL;
 
-   AstNode_t *block = parse_block(ctx);
+   check_and_consume(T_ASS, ctx, "expected assignment operator");
+
+   if (check_consume_or_skip(T_EOL, ctx) == OK){
+   check_and_consume(T_INDENT, ctx, "expected indented block");
+block = parse_block(ctx);
+} else{
+      block = parse_standalone_expression(ctx);
+   }
 
    out_node->data.function.body_block = block;
 }
