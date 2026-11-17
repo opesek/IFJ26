@@ -26,15 +26,9 @@ typedef enum {
    T_LPAR, T_RPAR, T_COL, T_COMMA,
    T_ID,
    T_INTLIT, T_DLIT, T_STRLIT, T_ULIT,
-   T_EOL, T_EOF, T_INDENT, T_DEDENT
+   T_EOL, T_EOF, T_INDENT, T_DEDENT,
+   T_ASS, T_IMPORT_STR
 } TokenType_t;
-
-static const char *keywords[] = {
-   "def", "do", "Double", "else", "if", "import",
-   "Int", "return", "String", "then", "Unit", "val",
-   "var", "while", "Boolean", "case", "class",
-   "extension", "for", "List", "match", "type"
-};
 
 typedef struct {
    TokenType_t type;
