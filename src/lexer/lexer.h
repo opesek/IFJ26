@@ -14,6 +14,8 @@
 
 #include "token.h"
 
-int get_token(Token *token);
+int get_token(Token_t *token);
+
+int peek_token(Token_t *token);
 
 #endif
