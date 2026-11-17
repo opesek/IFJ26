@@ -5,6 +5,10 @@
 AstNode_t* ast_new_node(AstNodeKind_t kind, int pos_x, int pos_y){
     AstNode_t *node = (AstNode_t*)mem_alloc(sizeof(AstNode_t));
 
+    if (node == NULL){
+        error_exit(0, 0, "failed allocating memory", ERR_INTERNAL);
+    }
+
     node->kind = kind;
     node->x = pos_x;
     node->y = pos_y;
@@ -14,6 +18,10 @@ AstNode_t* ast_new_node(AstNodeKind_t kind, int pos_x, int pos_y){
 
 AstNodeList_t* ast_new_list(){
     AstNodeList_t *node_list = (AstNodeList_t*)mem_alloc(sizeof(AstNodeList_t));
+
+    if (node_list == NULL){
+        error_exit(0, 0, "failed allocating memory", ERR_INTERNAL);
+    }
 
     return node_list;
 }
