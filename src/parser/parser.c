@@ -114,6 +114,8 @@ static AstNode_t* parse_var_declaration(parser_context_t *ctx){
             error_exit(ctx->token.pos_x, ctx->token.pos_y, "expected type after ':'", ERR_SYNTAX);
             break;
       }
+} else{
+      decl_node->data.decl.decl_type = DT_UNKNOWN;
    }
 
    check_and_consume(T_ASS, ctx, "expected '=' after variable declaration");
