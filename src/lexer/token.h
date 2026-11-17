@@ -26,8 +26,8 @@ typedef enum {
    T_LPAR, T_RPAR, T_COL, T_COMMA,
    T_ID,
    T_INTLIT, T_DLIT, T_STRLIT, T_ULIT,
-   T_EOL, T_EOF, T_INDENT, T_DEDENT,
-   T_ASS, T_IMPORT_STR
+   T_EOL, T_EOF, T_INDENT, T_DEDENT, 
+   T_IMPORT_STR, T_ASS
 } TokenType_t;
 
 typedef struct {
