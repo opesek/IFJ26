@@ -26,13 +26,6 @@ typedef enum {
 } DataType_t;
 
 typedef enum {
-    OP_ADD, OP_SUB, 
-    OP_MUL, OP_DIV,
-    OP_LT, OP_GT, OP_LE, OP_GE,
-    OP_EQ, OP_NEQ, 
-} OpType_t;
-
-typedef enum {
     AST_PROGRAM, AST_IMPORT, AST_FUNCTION, AST_BLOCK,
     AST_PARAM,
     AST_DECL, AST_ASSIGN, AST_IF, AST_WHILE, AST_RETURN,
