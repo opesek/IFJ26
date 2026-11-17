@@ -409,16 +409,25 @@ static void parse_top(AstNode_t* program_tree, parser_context_t *ctx){
          return;
       }
 
-      if (check_consume_or_skip(T_DEF, ctx) == OK){
+      switch (ctx->token.type){
+         case T_DEF:{
          AstNode_t *func_node = ast_new_node(AST_FUNCTION, ctx->token.pos_x, ctx->token.pos_y);
          parse_function(func_node, ctx);
-      } else if (check_consume_or_skip(T_MAIN, ctx) == OK){
-         check_and_consume(T_DEF, ctx); // if main we first need to get rid of def token so we can match the functions
+      ast_list_append(&program_tree->data.program.funcs, func_node);
+         } break;
+         case T_MAIN:{
+            check_and_consume(T_MAIN, ctx, "expected 'main' keyword"); // jenom aby jsme vycistili token pro dalsi praci s nim
+check_consume_or_skip(T_EOL, ctx); // we need to make sure to bypass eol from lexer
+         check_and_consume(T_DEF, ctx, "expected 'def' keyword"); // if main we first need to get rid of def token so we can match the functions
          AstNode_t *func_node = ast_new_node(AST_FUNCTION, ctx->token.pos_x, ctx->token.pos_y);
          func_node->data.function.is_main = true;
          parse_function(func_node, ctx);
-      } else {
-         // TODO bullshit happened
+      ast_list_append(&program_tree->data.program.funcs, func_node);
+         } break;
+         // TODO rozsireni
+         default:{
+            error_exit(ctx->token.pos_x, ctx->token.pos_y, "unknown token", ERR_SYNTAX);
+         } break;
       }
    }
 }
