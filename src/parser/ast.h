@@ -160,7 +160,8 @@ Builtin_t builtin_type;
 
 /// @brief Creates a new AST node with the specified kind and line number
 /// @param kind The kind of the AST node
-/// @param line The line number where the node is located
+/// @param pos_x The position of cursor on x axis
+/// @param pos_y The position of cursor on y axis
 /// @return Pointer to the newly created AST node
 AstNode_t* ast_new_node(AstNodeKind_t kind, int pos_x, int pos_y);
 
