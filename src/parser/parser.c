@@ -442,9 +442,11 @@ AstNode_t* parse_program(){
 
    // parse the import statement : import ifj26.*
    check_and_consume(T_IMPORT, &ctx);
-   check_and_consume(T_ID, &ctx);
-   // tecka check_and_consume(T_ID);
-   check_and_consume(T_MUL, &ctx);
+   check_and_consume(T_IMPORT_STR, &ctx);
+
+   if (strcmp(ctx.token.token_string, "ifj26.*") != 0){
+      // TODO error
+   }
 
    AstNode_t *import_node = ast_new_node(AST_IMPORT, ctx.token.pos_x, ctx.token.pos_y);
 
@@ -453,8 +455,8 @@ AstNode_t* parse_program(){
    }
 
    // not really a nice way to handle this, but its good enough for now
-   char *imprt = mem_alloc(sizeof("ifj26.*"));
-   strcpy(imprt, "ifj26.*");
+   char *imprt = mem_alloc(strlen(ctx.token.token_string + 1)); // null terminator
+   strcpy(imprt, ctx.token.token_string);
 
    import_node->data.import.name = imprt;
 
