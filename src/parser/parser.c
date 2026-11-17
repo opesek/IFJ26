@@ -15,7 +15,6 @@
 #include "error.h"
 #include "token.h"
 #include "lexer.h"
-#include "memory.h"
 #include "expression.h"
 
 #define OK     1
@@ -26,6 +25,14 @@ typedef struct {
    Token_t peek_token;
    bool can_change;
 } parser_context_t;
+
+static char *builtin_keywords[] = {
+    BUILTIN_PRINT, BUILTIN_READLINE, BUILTIN_READINT, BUILTIN_READDOUBLE,
+    BUILTIN_TOSTR, BUILTIN_TOINT, BUILTIN_STRLENGTH, BUILTIN_SUBSTR,
+    BUILTIN_ORD, BUILTIN_CHR,
+};
+
+#define BUILTIN_KEYWORDS_LEN (sizeof(builtin_keywords)/sizeof(builtin_keywords[0]))
 
 // Zkontroluje bud novy nebo stary token a jestli hodnota sedi vrati OK a dovoly zmenit token
 static int check_consume_or_skip(TokenType_t token_type, parser_context_t *ctx){
@@ -181,6 +188,16 @@ static AstNode_t *parse_assignment(parser_context_t *ctx){
    return asgmt_node;
 }
 
+static Builtin_t parse_buitlin_type(char *func_name){
+   for (int i = 0; i < BUILTIN_KEYWORDS_LEN; i++){
+      if (strcmp(func_name, builtin_keywords[i]) == 0){
+         return (Builtin_t)(i+1);
+      }
+   }
+
+   return BUILTIN_NONE;
+}
+
 static void parse_func_args(AstNodeList_t **args_out, parser_context_t *ctx);
 static AstNode_t *parse_function_call(parser_context_t *ctx){
    AstNode_t *func_node = ast_new_node(AST_FUNC_CALL, ctx->token.pos_x, ctx->token.pos_y);
@@ -190,6 +207,8 @@ static AstNode_t *parse_function_call(parser_context_t *ctx){
    func_node->data.assign.name = func_name;
 
    parse_func_args(&func_node->data.func_call.args, ctx);
+
+   func_node->data.func_call.builtin_type = parse_bultin_type(func_name);
 
    return func_node;
 }
