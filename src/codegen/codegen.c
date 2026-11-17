@@ -59,16 +59,12 @@ static void pop_params(AstNodeList_t* param){
 static bool is_expr_kind(AstNodeKind_t kind) {
     switch (kind) {
         case AST_BIN_OP: case AST_UN_OP: case AST_INT2FLOAT: case AST_VAR_REF:
-        case AST_VAR_REF:
-        case AST_LIT_INT:
-        case AST_LIT_DOUBLE:
-        case AST_LIT_STRING:
-        case AST_LIT_BOOL:
-        case AST_LIT_UNIT:
-            gen_expr(node);
-            break;
+        case AST_FUNC_CALL:
+        case AST_LIT_INT: case AST_LIT_DOUBLE: case AST_LIT_STRING:
+        case AST_LIT_UNIT: case AST_LIT_BOOL:
+            return true;
         default:
-            break;
+            return false;
     }
 }
 
@@ -85,11 +81,14 @@ void generate_code(AstNode_t* root){
 static void gen_program(AstNode_t* node){
     if (!node) return;
 
+    AstNodeList_t* main_func = node->data.program.funcs;
+    while(!main_func->node->data.function.is_main){
+        main_func = main_func->next;
+    }
+
     // required main entry point
     emit("# --- ENTRY POINT ---");
-    emit("CREATEFRAME");
-    emit("PUSHFRAME");
-    emit("CALL main");
+    emit("CALL $%s", main_func->node->data.function.name);
     emit("EXIT int@0");
 
 
@@ -105,40 +104,80 @@ static void gen_program(AstNode_t* node){
 static void gen_function(AstNode_t* node){
     if (!node) return;
 
-    // made a special case for main() func, might merge later (depending on code structure)
-    if (node->data.function.is_main){
-        emit("--- FUNC: main() ---");
-        emit("LABEL main");
-        gen_block(node->data.function.body_block);
+    cur_function = node;
+
+    emit("#--- def %s() ---", node->data.function.name);
+    
+    emit("LABEL $%s", node->data.function.name);
+    emit("CREATEFRAME");
+    emit("PUSHFRAME");
+
+    emit("DEFVAR LF@%%t1");
+    emit("DEFVAR LF@%%t2");
+    emit("DEFVAR LF@%%trash");
+    
+    get_decls(node->data.function.body_block->data.block.statements);
+    pop_params(node->data.function.params);
+
+    AstNodeList_t* cur_stmt = node->data.function.body_block->data.block.statements;
+    while (cur_stmt){
+        // last expression kind is the return value
+        if(!cur_stmt->next && node->data.function.ret_type != DT_UNIT && is_expr_kind(cur_stmt->node->kind)){
+            gen_expr(cur_stmt->node);
+        }
+        else{
+            gen_statement(cur_stmt->node);
+            if(!cur_stmt->next) emit("PUSHS nil@nil");
+        }
+        cur_stmt = cur_stmt->next;
     }
-    else{
-        emit("--- FUNC: %s() ---", node->data.function.name);
-        emit("LABEL %s", node->data.function.name);
-        gen_block(node->data.function.body_block);
-    }
+
+    emit("POPFRAME");
+    emit("RETURN");
+}
+
+
+static void gen_call(AstNode_t* node){
+    if (!node) return;
+
 }
 
 
 static void gen_block(AstNode_t* node){
     if (!node) return;
 
+    get_decls(node->data.block.statements);
+
     // iterate through all statements in block and generate them
     AstNodeList_t* cur_stmt = node->data.block.statements;
-    while(cur_stmt){
-        gen_node(cur_stmt->node);
+    while (cur_stmt){
+        gen_statement(cur_stmt->node);
         cur_stmt = cur_stmt->next;
     }
 }
 
 
-static void gen_statement(AstNode_t* node){
-    switch (node->kind)
-    {
+static void gen_statement(AstNode_t* stmt){
+    switch (stmt->kind){
     case AST_DECL:
-        emit("DEFVAR LF@%s", node->data.decl.cg_name); // add cg_name to AstNode_t decl
+        gen_expr(stmt->data.decl.init_expr);
+        break;
+    case AST_ASSIGN:
+        gen_expr(stmt->data.assign.value_expr);
+        break;
+    case AST_IF:
+        break;
+    case AST_WHILE:
+        break;
+    case AST_RETURN:
+        break;
+    case AST_FUNC_CALL:
+        gen_call(stmt);
         break;
     
     default:
+        gen_expr(stmt);
+        emit("POPS LF@%%trash");
         break;
     }
 }
