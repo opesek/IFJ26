@@ -1,5 +1,6 @@
 #include "ast.h"
 #include "memory.h"
+#include "ifj_error.h"
 
 AstNode_t* ast_new_node(AstNodeKind_t kind, int pos_x, int pos_y){
     AstNode_t *node = (AstNode_t*)mem_alloc(sizeof(AstNode_t));
