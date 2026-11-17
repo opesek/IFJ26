@@ -4,8 +4,6 @@
 AstNode_t* ast_new_node(AstNodeKind_t kind, int pos_x, int pos_y){
     AstNode_t *node = (AstNode_t*)mem_alloc(sizeof(AstNode_t));
 
-    memset(node, 0, sizeof(AstNode_t)); // zero all the fields
-
     node->kind = kind;
     node->x = pos_x;
     node->y = pos_y;
@@ -15,8 +13,6 @@ AstNode_t* ast_new_node(AstNodeKind_t kind, int pos_x, int pos_y){
 
 AstNodeList_t* ast_new_list(){
     AstNodeList_t *node_list = (AstNodeList_t*)mem_alloc(sizeof(AstNodeList_t));
-
-    memset(node_list, 0, sizeof(AstNodeList_t));
 
     return node_list;
 }
