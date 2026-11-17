@@ -98,23 +98,21 @@ static AstNode_t* parse_var_declaration(parser_context_t *ctx){
    if (check_consume_or_skip(T_COL, ctx) == OK){
       switch (ctx->token.type){
          case T_INT:
-            decl_node->data.decl.declared_type = DT_INT;
+            decl_node->data.decl.decl_type = DT_INT;
             break;
          case T_DOUBLE:
-            decl_node->data.decl.declared_type = DT_DOUBLE;
+            decl_node->data.decl.decl_type = DT_DOUBLE;
             break;
          case T_STRING:
-            decl_node->data.decl.declared_type = DT_STRING;
+            decl_node->data.decl.decl_type = DT_STRING;
             break;
          case T_UNIT:
-            decl_node->data.decl.declared_type = DT_UNIT;
+            decl_node->data.decl.decl_type = DT_UNIT;
             break;
          case T_BOOLEAN:
-            decl_node->data.decl.declared_type = DT_BOOL;
+            decl_node->data.decl.decl_type = DT_BOOL;
             break;
-         case T_ANY: // TODO lexer musi dodat
-            decl_node->data.decl.declared_type = DT_ANY;
-         default:
+                  default:
             // TODO bullshit happened
             break;
       }
@@ -318,23 +316,21 @@ static void parse_func_args(AstNodeList_t **args_out, parser_context_t *ctx){
       // TODO uknown type and any type
       switch (ctx->token.type){
          case T_INT:
-            var->data.decl.declared_type = DT_INT;
+            var->data.decl.decl_type = DT_INT;
             break;
          case T_DOUBLE:
-            var->data.decl.declared_type = DT_DOUBLE;
+            var->data.decl.decl_type = DT_DOUBLE;
             break;
          case T_STRING:
-            var->data.decl.declared_type = DT_STRING;
+            var->data.decl.decl_type = DT_STRING;
             break;
          case T_UNIT:
-            var->data.decl.declared_type = DT_UNIT;
+            var->data.decl.decl_type = DT_UNIT;
             break;
          case T_BOOLEAN:
-            var->data.decl.declared_type = DT_BOOL;
+            var->data.decl.decl_type = DT_BOOL;
             break;
-         case T_ANY: // TODO lexer musi dodat
-            var->data.decl.declared_type = DT_ANY;
-         default:
+                  default:
             // TODO bullshit happened
             break;
       }
