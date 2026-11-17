@@ -258,8 +258,8 @@ static AstNode_t* parse_block(parser_context_t *ctx){
          // variable declaration
          case T_VAL:
          case T_VAR:{
-            AstNode_t *decl_bnode = parse_var_declaration(ctx);
-            ast_list_append(&block_node->data.block.statements, decl_bnode);
+            AstNode_t *decl_node = parse_var_declaration(ctx);
+            ast_list_append(&block_node->data.block.statements, decl_node);
          } break;
 
          // assignment, function calls or a standalone expression
@@ -268,7 +268,7 @@ static AstNode_t* parse_block(parser_context_t *ctx){
             peek_token(&ctx->peek_token);
 
             AstNode_t *node = NULL;
-            if (ctx->peek_token.type == T_EQ){
+            if (ctx->peek_token.type == T_ASS){
                node = parse_assignment(ctx);
             } else if (ctx->peek_token.type == T_LPAR){
                node = parse_function_call(ctx);
@@ -276,12 +276,8 @@ static AstNode_t* parse_block(parser_context_t *ctx){
                node = parse_standalone_expression(ctx);
             }
 
-            if (node != NULL){
-               ast_list_append(&block_node->data.block.statements, node);
-            } else{
-               // TODO error
-            }
-         } break;
+                           ast_list_append(&block_node->data.block.statements, node);
+                     } break;
 
          case T_IF:{
             AstNode_t *if_node = parse_if_statement(ctx);
