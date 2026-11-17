@@ -247,7 +247,7 @@ static void gen_statement(AstNode_t* stmt){
     case AST_RETURN:
         break;
     case AST_FUNC_CALL:
-        gen_call(stmt);
+        gen_call(stmt, false);
         break;
 
     default:
@@ -257,5 +257,23 @@ static void gen_statement(AstNode_t* stmt){
 
 static void gen_expr(AstNode_t* expr){
     if (!expr) return;
+
+    switch (expr->kind) {
+    case AST_LIT_BOOL: case AST_LIT_DOUBLE: case AST_LIT_INT:
+    case AST_LIT_STRING: case AST_LIT_UNIT: case AST_VAR_REF:
+        printf("PUSHS ");
+        put_symb(expr);
+        putchar('\n');
+        break;
+    case AST_INT2FLOAT:
+        gen_expr(expr->data.conv.operand);
+        emit("INT2FLOATS");
+        break;
+    case AST_FUNC_CALL:
+        gen_call(expr, true);
+        break;
+    default:
+        break;
+    }
 
 }
