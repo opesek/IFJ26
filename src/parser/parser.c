@@ -12,7 +12,7 @@
 #include <string.h>
 #include "parser.h"
 #include "ast.h"
-#include "error.h"
+#include "ifj_error.h"
 #include "token.h"
 #include "lexer.h"
 #include "expression.h"
