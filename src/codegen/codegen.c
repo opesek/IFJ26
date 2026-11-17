@@ -79,3 +79,64 @@ static void gen_node(AstNode_t *node) {
     }
 }
 
+
+static void gen_program(AstNode_t* node){
+    if (!node) return;
+
+    // required main entry point
+    emit("# --- ENTRY POINT ---");
+    emit("CREATEFRAME");
+    emit("PUSHFRAME");
+    emit("CALL main");
+    emit("EXIT int@0");
+
+
+    // iterate through all funcs in program and generate them
+    AstNodeList_t* cur_func = node->data.program.funcs;
+    while(cur_func){
+        gen_function(cur_func->node);
+        cur_func = cur_func->next;
+    }
+}
+
+
+static void gen_function(AstNode_t* node){
+    if (!node) return;
+
+    // made a special case for main() func, might merge later (depending on code structure)
+    if (node->data.function.is_main){
+        emit("--- FUNC: main() ---");
+        emit("LABEL main");
+        gen_block(node->data.function.body_block);
+    }
+    else{
+        emit("--- FUNC: %s() ---", node->data.function.name);
+        emit("LABEL %s", node->data.function.name);
+        gen_block(node->data.function.body_block);
+    }
+}
+
+
+static void gen_block(AstNode_t* node){
+    if (!node) return;
+
+    // iterate through all statements in block and generate them
+    AstNodeList_t* cur_stmt = node->data.block.statements;
+    while(cur_stmt){
+        gen_node(cur_stmt->node);
+        cur_stmt = cur_stmt->next;
+    }
+}
+
+
+static void gen_statement(AstNode_t* node){
+    switch (node->kind)
+    {
+    case AST_DECL:
+        emit("DEFVAR LF@%s", node->data.decl.cg_name); // add cg_name to AstNode_t decl
+        break;
+    
+    default:
+        break;
+    }
+}
