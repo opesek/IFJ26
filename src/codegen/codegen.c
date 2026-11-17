@@ -15,13 +15,18 @@
 #include "codegen.h"
 #include "ast.h"
 
-static void gen_node(AstNode_t* node);
+// keeps track of the function in nested blocks with return
+static AstNode_t* cur_function = NULL;
+
 static void gen_program(AstNode_t* node);
 static void gen_function(AstNode_t* node);
+static void gen_call(AstNode_t* node);
 static void gen_block(AstNode_t* node);
 static void gen_statement(AstNode_t* node);
 static void gen_expr(AstNode_t* node);
 
+static void get_decls(AstNodeList_t* list);
+static bool is_expr_kind(AstNodeKind_t kind);
 
 // helper function for printing instructions
 static void emit(const char* fmt, ...){
@@ -33,39 +38,27 @@ static void emit(const char* fmt, ...){
 
 }
 
-void generate_code(AstNode_t* root){
-    if(!root) return;
-
-    emit(". IFJcode26\n"); // prints required header
-    gen_node(root);
-
-    return true;
+// iterate through all statements in a block and emits DEFVAR for every AST_DECL
+static void get_decls(AstNodeList_t* list){
+    AstNodeList_t* cur_node = list;
+    while(cur_node){
+        if(cur_node->node->kind == AST_DECL){
+            emit("DEFVAR LF@%s", cur_node->node->data.decl.cg_name);
+        }
+        cur_node = cur_node->next;
+    }
 }
 
+static void pop_params(AstNodeList_t* param){
+    if (!param) return;
+    emit("DEFVAR LF@%s", param->node->data.param.cg_name);
+    pop_params(param->next);
+    emit("POPS LF@%s", param->node->data.param.cg_name);
+}
 
-// divides gen_xxx funcs by AstNodeKind_t
-static void gen_node(AstNode_t *node) {
-    if (!node) return;
-
-    switch (node->kind) {
-        case AST_PROGRAM:
-            gen_program(node);
-            break;
-        case AST_FUNCTION:
-            gen_function(node);
-            break;
-        case AST_BLOCK:
-            gen_block(node);
-            break;
-        case AST_DECL:
-        case AST_ASSIGN:
-        case AST_IF:
-        case AST_WHILE:
-        case AST_RETURN:
-            gen_statement(node);
-            break;
-        case AST_BIN_OP:
-        case AST_UN_OP:
+static bool is_expr_kind(AstNodeKind_t kind) {
+    switch (kind) {
+        case AST_BIN_OP: case AST_UN_OP: case AST_INT2FLOAT: case AST_VAR_REF:
         case AST_VAR_REF:
         case AST_LIT_INT:
         case AST_LIT_DOUBLE:
@@ -77,6 +70,15 @@ static void gen_node(AstNode_t *node) {
         default:
             break;
     }
+}
+
+
+void generate_code(AstNode_t* root){
+    if(!root) return;
+
+    emit(".IFJcode26"); // prints required header
+    gen_program(root);
+
 }
 
 
