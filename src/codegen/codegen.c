@@ -10,6 +10,7 @@
  */
 
 #include <stdarg.h>
+#include <stdbool.h>
 #include <stdio.h>
 
 #include "codegen.h"
@@ -20,13 +21,15 @@ static AstNode_t* cur_function = NULL;
 
 static void gen_program(AstNode_t* node);
 static void gen_function(AstNode_t* node);
-static void gen_call(AstNode_t* node);
+static void gen_call(AstNode_t* node, bool keep);
 static void gen_block(AstNode_t* node);
 static void gen_statement(AstNode_t* node);
 static void gen_expr(AstNode_t* node);
 
 static void get_decls(AstNodeList_t* list);
 static bool is_expr_kind(AstNodeKind_t kind);
+static void put_symb(AstNode_t* node);
+static void put_str_escaped(const char* s);
 
 // helper function for printing instructions
 static void emit(const char* fmt, ...){
@@ -39,9 +42,12 @@ static void emit(const char* fmt, ...){
 }
 
 // iterate through all statements in a block recursively and emits DEFVAR for every AST_DECL
-static void get_decls(AstNodeList_t* list){
-    AstNodeList_t* cur_stmt = list;
+static void get_decls(AstNodeList_t* stmts){
+    if(!stmts) return;
+
+    AstNodeList_t* cur_stmt = stmts;
     while(cur_stmt){
+        if (!cur_stmt->node) return; // temp NULL check due to ast.c structure
         switch (cur_stmt->node->kind){
         case AST_DECL:
             emit("DEFVAR LF@%s", cur_stmt->node->data.decl.cg_name);
@@ -80,6 +86,47 @@ static bool is_expr_kind(AstNodeKind_t kind) {
             return true;
         default:
             return false;
+    }
+}
+
+static void put_symb(AstNode_t* node){
+    if(!node) return;
+
+    switch (node->kind){
+        case AST_LIT_BOOL: 
+            printf("bool@%s", node->data.literal.int_val ? "true" : "false");
+            break;
+        case AST_LIT_DOUBLE:
+            // %a to preserve all bits of precision
+            printf("float@%a", node->data.literal.double_val);
+            break;
+        case AST_LIT_INT:
+            printf("int@%d", node->data.literal.int_val);
+            break;
+        case AST_LIT_STRING:
+            printf("string@");
+            put_str_escaped(node->data.literal.str_val);
+            break;
+        case AST_LIT_UNIT:
+            printf("nil@nil");
+            break;
+        case AST_VAR_REF:
+            printf("LF@%s", node->data.var_reference.cg_name);
+            break;
+        default:
+            break;
+    }
+}
+
+// prints string with escape sequences for white space, #, backslash
+static void put_str_escaped(const char* s){
+    if(!s) return;
+    for(const unsigned char* ch = (const unsigned char*)s; *ch; ch++){
+        if(*ch <= 32 || *ch == 35 || *ch == 92){
+            printf("\\%03d", *ch);
+        } else {
+            putchar(*ch);
+        }
     }
 }
 
@@ -153,8 +200,9 @@ static void gen_function(AstNode_t* node){
 }
 
 
-static void gen_call(AstNode_t* node){
+static void gen_call(AstNode_t* node, bool keep){
     if (!node) return;
+    (void)keep;
 
 }
 
@@ -188,6 +236,9 @@ static void gen_statement(AstNode_t* stmt){
     case AST_ASSIGN:
         gen_expr(stmt->data.assign.value_expr);
         emit("POPS LF@%s", stmt->data.assign.cg_name);
+        break;
+    case AST_BLOCK:
+        gen_block(stmt);
         break;
     case AST_IF:
         break;
