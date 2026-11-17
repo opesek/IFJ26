@@ -352,8 +352,14 @@ if (check_consume_or_skip(T_RPAR, ctx) == OK){
 
       ast_list_append(args_out, var);
 
-      // if comma exists, we consume the token, if not it will crash when we do check id again at the beginning
-      (void)check_consume_or_skip(T_COMMA, ctx);
+      // if comma exists, we go on
+if (check_consume_or_skip(T_COMMA, ctx) == OK){
+         continue;
+      } else{
+         // if we dont have a comma, we expect a right paren
+         check_and_consume(T_RPAR, ctx, "expected ')' after function parameters");
+         return;
+      }
    }
 }
 
