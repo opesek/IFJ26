@@ -125,7 +125,7 @@ struct AstNode {
         struct {
             char *func_name;
             AstNodeList_t *args;
-Builtin_t builtin_type;
+            Builtin_t builtin_type;
         } func_call;
 
         // AST_BIN_OP / AST_UN_OP
