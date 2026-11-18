@@ -1,18 +1,17 @@
 #include "ast.h"
 #include "memory.h"
+#include "ifj_error.h"
 
 AstNode_t* ast_new_node(AstNodeKind_t kind, int pos_x, int pos_y){
     AstNode_t *node = (AstNode_t*)mem_alloc(sizeof(AstNode_t));
 
-    if (!node){
-        // TODO error handling
+    if (node == NULL){
+        error_exit(0, 0, "failed allocating memory", ERR_INTERNAL);
     }
 
-    memset(node, 0, sizeof(AstNode_t)); // zero all the fields
-
     node->kind = kind;
-    node->pos_x = pos_x;
-    node->pos_y = pos_y;
+    node->x = pos_x;
+    node->y = pos_y;
 
     return node;
 }
@@ -20,12 +19,9 @@ AstNode_t* ast_new_node(AstNodeKind_t kind, int pos_x, int pos_y){
 AstNodeList_t* ast_new_list(){
     AstNodeList_t *node_list = (AstNodeList_t*)mem_alloc(sizeof(AstNodeList_t));
 
-    if (!node_list){
-        // TODO error handling
-        return;
+    if (node_list == NULL){
+        error_exit(-1, -1, "failed allocating memory", ERR_INTERNAL);
     }
-
-    memset(node_list, 0, sizeof(AstNodeList_t));
 
     return node_list;
 }
@@ -43,16 +39,15 @@ void ast_list_append(AstNodeList_t** list, AstNode_t* node){
     // Jestli node == NULL nastavime node
     if (!(*list)->node){
         (*list)->node = node;
-        (*list)->next = ast_new_list();
         return;
     }
 
-    // Loopneme az na konec listu, nastavime node a dame nachystame nasledujici list
-    AstNodeList *cur = *list;
+    // Loopneme az na konec listu a nastavime node
+    AstNodeList_t *cur = *list;
     while (cur->next != NULL){
         cur = cur->next;
     }
-
-    cur->node = node;
+    
     cur->next = ast_new_list();
+    cur->next->node = node;
 }
