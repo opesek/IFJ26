@@ -263,12 +263,15 @@ static void gen_call(AstNode_t* node){
             break;
         case BUILTIN_PRINT:
             // special case for Unit type
-            if(arg->node->type == DT_UNIT) emit("WRITE string@()");
-            
-            // might add special case for terms only -> faster than using stack
-            gen_expr(node->data.func_call.args->node);
-            emit("POPS LF@%%t1");
-            emit("WRITE LF@%%t1");
+            gen_expr(arg->node);
+            if(arg->node->type == DT_UNIT){
+                emit("POPS LF@%%trash");
+                emit("WRITE string@()");
+            } 
+            else{
+                emit("POPS LF@%%t1");
+                emit("WRITE LF@%%t1");
+            }
             emit("PUSHS nil@nil");
             break;
         default:
@@ -345,6 +348,16 @@ static void gen_statement(AstNode_t* stmt){
         emit("LABEL $while$%d$end", id);
         break;}
     case AST_RETURN:
+        if(stmt->data.ret_stmt.expr) gen_expr(stmt->data.ret_stmt.expr);
+        else emit("PUSHS nil@nil");
+
+        if(cur_function->data.function.ret_type == DT_UNIT){
+            emit("POPS LF@%%trash");
+            emit("PUSHS nil@nil");
+        }
+        // required epilogue
+        emit("POPFRAME");
+        emit("RETURN");
         break;
     default:
         break;
@@ -379,7 +392,7 @@ static void gen_expr(AstNode_t* expr){
             if(expr->type == DT_DOUBLE) emit("PUSHS float@-0x1p+0");
             else emit("PUSHS int@-1");
             emit("MULS");
-        }else{
+        }else{ // TODO: add '!' branch
             gen_expr(expr->data.expr.left);
         }
         break;
