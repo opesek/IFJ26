@@ -1,6 +1,6 @@
 CC := gcc
 CFLAGS := -Wall
-INC_FLAGS := -Isrc/common -Isrc/lexer
+INC_FLAGS := -Isrc/common -Isrc/lexer -Isrc/parser -Isrc/semantic -Isrc/symtable -Isrc/codegen
 
 CFLAGS += $(INC_FLAGS)
 
@@ -22,9 +22,10 @@ EXCLUDE_SRC += src/parser/expression.c
 
 SRC_FILES := $(filter-out $(EXCLUDE_SRC), $(SRC_FILES))
 
+
 OBJ_FILES := $(patsubst %.c, build/%.o, $(SRC_FILES))
 
-.PHONY: clean all run
+.PHONY: clean all run codegen-test
 
 $(TARGET): $(OBJ_FILES)
 	@mkdir -p build
@@ -42,3 +43,32 @@ run:
 
 all:
 	$(TARGET)
+
+
+# ===============================
+#      CODEGEN TEST RULES
+# ===============================
+
+CG_TEST_SRC_FILES := 
+CG_TEST_SRC_FILES += $(wildcard src/common/*.c)
+CG_TEST_SRC_FILES += src/parser/ast.c
+CG_TEST_SRC_FILES += src/codegen/codegen.c
+
+CG_TEST_FILES := $(wildcard tests/codegen/*.c)
+
+CG_TEST_TARGETS := $(patsubst tests/codegen/%.c, build/%, $(CG_TEST_FILES))
+
+codegen-test: $(CG_TEST_TARGETS)
+	@echo "===================="
+	@echo "Running codegen tests..."
+	@echo "===================="
+	@for test in $(CG_TEST_TARGETS); do \
+		echo " "; \
+		echo "=== Running $$test ==="; \
+		./$$test || exit 1; \
+	done
+	@echo "\nAll codegen tests done. \n\n"
+
+build/%: tests/codegen/%.c
+	@mkdir -p build
+	$(CC) $(CFLAGS) $^ $(CG_TEST_SRC_FILES) -o $@

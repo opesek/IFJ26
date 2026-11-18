@@ -15,13 +15,25 @@
 
 #include "codegen.h"
 #include "ast.h"
+#include "ifj_error.h"
+
+/**
+ * 
+ * Expression: +1 to stack
+ * Statement: no changes to stack
+ * Call:
+ *   caller: +(args left-to-right) to stack
+ *   callee: -(args right-to-left) from stack, +(ret val) to stack
+ *
+ */
+
 
 // keeps track of the function in nested blocks with return
 static AstNode_t* cur_function = NULL;
 
 static void gen_program(AstNode_t* node);
 static void gen_function(AstNode_t* node);
-static void gen_call(AstNode_t* node, bool keep);
+static void gen_call(AstNode_t* node);
 static void gen_block(AstNode_t* node);
 static void gen_statement(AstNode_t* node);
 static void gen_expr(AstNode_t* node);
@@ -39,6 +51,39 @@ static void emit(const char* fmt, ...){
     va_end(ap);
     putchar('\n');
 
+}
+
+static void emit_op(AstNode_t* expr){
+    switch (expr->data.expr.op){
+    case T_ADD:
+        if(expr->type == DT_STRING){
+            emit("POPS LF@%%t2");
+            emit("POPS LF@%%t1");
+            emit("CONCAT LF@%%t1 LF@%%t1 LF@%%t2");
+            emit("PUSHS LF@%%t1");
+            break;
+        }
+        emit("ADDS");
+        break;
+        case T_DIV:
+        if(expr->type == DT_DOUBLE){
+            emit("DIVS");
+            break;
+        }
+        emit("IDIVS");
+        break;
+    // one liners with instructions that dont vary by type
+    case T_SUB: emit("SUBS"); break;
+    case T_MUL: emit("MULS"); break;
+    case T_LT: emit("LTS"); break;
+    case T_GT: emit("GTS"); break;
+    case T_EQ: emit("EQS"); break;
+    case T_LE: emit("GTS"); emit("NOTS"); break;
+    case T_GE: emit("LTS"); emit("NOTS"); break;
+    case T_NEQ: emit("EQS"); emit("NOTS"); break;
+    default:
+        break;
+    }
 }
 
 // iterate through all statements in a block recursively and emits DEFVAR for every AST_DECL
@@ -61,6 +106,9 @@ static void get_decls(AstNodeList_t* stmts){
             break;
         case AST_WHILE:
             get_decls(cur_stmt->node->data.while_stmt.body_block->data.block.statements);
+            break;
+        case AST_BLOCK:
+            get_decls(cur_stmt->node->data.block.statements);
             break;
         default: // non-declaring statements
             break;
@@ -270,7 +318,20 @@ static void gen_expr(AstNode_t* expr){
         emit("INT2FLOATS");
         break;
     case AST_FUNC_CALL:
-        gen_call(expr, true);
+        gen_call(expr);
+        break;
+    case AST_BIN_OP:
+        gen_expr(expr->data.expr.left);
+        gen_expr(expr->data.expr.right);
+        emit_op(expr);
+        break;
+    case AST_UN_OP:
+        if(expr->data.expr.op == T_SUB){
+            gen_expr(expr->data.expr.left);
+            if(expr->type == DT_DOUBLE) emit("PUSHS float@-0x1p+0");
+            else emit("PUSHS int@-1");
+            emit("MULS");
+        }
         break;
     default:
         break;
