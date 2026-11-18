@@ -43,10 +43,6 @@ int main(){
     AstNode_t *prog = ast_new_node(AST_PROGRAM, 0, 0);
     ast_list_append(&prog->data.program.funcs, fn);
     
-    int n = 0;
-    for (AstNodeList_t *c = body->data.block.statements; c; c = c->next) n++;
-    fprintf(stderr, "run body has %d statements\n", n);     // expect 2
-
     generate_code(prog);
 
     return 0;
