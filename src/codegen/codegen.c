@@ -204,6 +204,8 @@ static void gen_program(AstNode_t* node){
     emit("CALL $%s", main_func->node->data.function.name);
     emit("EXIT int@0");
 
+    gen_substr();
+
 
     // iterate through all funcs in program and generate them
     AstNodeList_t* cur_func = node->data.program.funcs;
@@ -340,6 +342,7 @@ static void gen_call(AstNode_t* node){
 
 static void gen_substr(void){
     // required prologue
+    emit("# --- subStr() ---");
     emit("LABEL $%%substr");
     emit("CREATEFRAME");
     emit("PUSHFRAME");
@@ -352,6 +355,7 @@ static void gen_substr(void){
     emit("POPS LF@start");
     emit("POPS LF@s");
 
+    // DEFVAR helper variables
     emit("DEFVAR LF@len");
     emit("DEFVAR LF@res");
     emit("DEFVAR LF@cnt");
@@ -380,7 +384,7 @@ static void gen_substr(void){
     emit("MOVE LF@res string@");
     emit("MOVE LF@cnt LF@start");
     emit("LABEL $%%substr$loop");
-    emit("JUMPIFEQ $%%substr$done cnt end");
+    emit("JUMPIFEQ $%%substr$done LF@cnt LF@end");
     emit("GETCHAR LF@ch LF@s LF@cnt");
     emit("CONCAT LF@res LF@res LF@ch");
     emit("ADD LF@cnt LF@cnt int@1");
@@ -389,6 +393,7 @@ static void gen_substr(void){
     emit("LABEL $%%substr$done");
     
     // required epilogue
+    emit("PUSHS LF@res");
     emit("POPFRAME");
     emit("RETURN");
 
