@@ -37,6 +37,7 @@ static void gen_function(AstNode_t* node);
 static void gen_call(AstNode_t* node);
 static void gen_read(const char* type, const char* fallback);
 static void gen_substr(void);
+static void gen_ord(void);
 static void gen_block(AstNode_t* node);
 static void gen_statement(AstNode_t* node);
 static void gen_expr(AstNode_t* node);
@@ -46,7 +47,14 @@ static bool is_expr_kind(AstNodeKind_t kind);
 static void put_symb(AstNode_t* node);
 static void put_str_escaped(const char* s);
 
-// helper function for printing instructions
+
+/**
+ * ==============================
+ *      Helper functions
+ * ==============================
+ */
+
+
 static void emit(const char* fmt, ...){
     va_list ap; 
     va_start(ap, fmt);
@@ -56,6 +64,7 @@ static void emit(const char* fmt, ...){
 
 }
 
+// emits an instruction based on expression operator
 static void emit_op(AstNode_t* expr){
     switch (expr->data.expr.op){
     case T_ADD:
@@ -182,6 +191,11 @@ static void put_str_escaped(const char* s){
     }
 }
 
+/**
+ * ==============================
+ *      Generating functions
+ * ==============================
+ */
 
 void generate_code(AstNode_t* root){
     if(!root) return;
@@ -200,11 +214,13 @@ static void gen_program(AstNode_t* node){
     }
 
     // required main entry point
+    emit("");
     emit("# --- ENTRY POINT ---");
     emit("CALL $%s", main_func->node->data.function.name);
     emit("EXIT int@0");
 
     gen_substr();
+    gen_ord();
 
 
     // iterate through all funcs in program and generate them
@@ -221,6 +237,7 @@ static void gen_function(AstNode_t* node){
 
     cur_function = node;
 
+    emit("");
     emit("#--- def %s() ---", node->data.function.name);
     
     // required prologue
@@ -334,6 +351,17 @@ static void gen_call(AstNode_t* node){
         }
         emit("CALL $%%substr");
         break;
+    case BUILTIN_ORD:
+        while(arg){
+            gen_expr(arg->node);
+            arg = arg->next;
+        }
+        emit("CALL $%%ord");
+        break;
+    case BUILTIN_CHR:
+        gen_expr(arg->node);
+        emit("INT2CHARS");
+        break;
     default:
         error_exit(-1, -1, "Unknown builtin function type in 'gen_call()'", ERR_INTERNAL);
         break;
@@ -342,6 +370,7 @@ static void gen_call(AstNode_t* node){
 
 static void gen_substr(void){
     // required prologue
+    emit("");
     emit("# --- subStr() ---");
     emit("LABEL $%%substr");
     emit("CREATEFRAME");
@@ -397,8 +426,51 @@ static void gen_substr(void){
     emit("POPFRAME");
     emit("RETURN");
 
+    // error exit 
     emit("LABEL $%%substr$err");
     emit("EXIT int@40");
+}
+
+static void gen_ord(void){
+    // required prologue
+    emit("");
+    emit("# --- ord() ---");
+    emit("LABEL $%%ord");
+    emit("CREATEFRAME");
+    emit("PUSHFRAME");
+
+    // DEFVAR and POPS parameters
+    emit("DEFVAR LF@idx");
+    emit("DEFVAR LF@s");
+    emit("POPS LF@idx");
+    emit("POPS LF@s");
+
+    // DEFVAR helper variables
+    emit("DEFVAR LF@cond");
+    emit("DEFVAR LF@len");
+
+    emit("STRLEN LF@len LF@s");
+
+    // idx < 0
+    emit("LT LF@cond LF@idx int@0");
+    emit("JUMPIFEQ $%%ord$invalid LF@cond bool@true");
+    // idx >= len
+    emit("LT LF@cond LF@idx LF@len"); 
+    emit("JUMPIFEQ $%%ord$invalid LF@cond bool@false");
+
+    // reusing len for result
+    emit("STRI2INT LF@len LF@s LF@idx");
+    emit("PUSHS LF@len");
+
+    // required epilogue - result already on stack form STR2INT
+    emit("POPFRAME");
+    emit("RETURN");
+
+    // error exit
+    emit("LABEL $%%ord$invalid");
+    emit("PUSHS int@-1");
+    emit("POPFRAME");
+    emit("RETURN");
 }
 
 

@@ -4,19 +4,12 @@
  *              INT2FLOAT, var refs, string concat, relational ops).
  *
  * AI-generated (Claude Opus 5.5). Prompt: "can you make a similar test like
- * this to test the expressions?" (+ my existing string-literal AST test)
+ * this to test the expressions?: empty-main-test.c
  *
  * Every case is generated as:
  *     val rN = <expr>
  *     print(rN)
  *     print("\n")
- * so the output can be diffed against test_expr.expected once the print
- * builtin works. NOTE: print() of a Boolean is not legal base IFJ26, but
- * WRITE prints bools as true/false, so it's fine for testing the codegen.
- *
- * Usage:
- *     ./test_expr > t.code && ic26int t.code > got.out
- *     diff got.out test_expr.expected
  */
 
 #include <stdio.h>
