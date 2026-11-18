@@ -92,7 +92,6 @@ static void get_decls(AstNodeList_t* stmts){
 
     AstNodeList_t* cur_stmt = stmts;
     while(cur_stmt){
-        if (!cur_stmt->node) return; // temp NULL check due to ast.c structure
         switch (cur_stmt->node->kind){
         case AST_DECL:
             emit("DEFVAR LF@%s", cur_stmt->node->data.decl.cg_name);
@@ -248,10 +247,22 @@ static void gen_function(AstNode_t* node){
 }
 
 
-static void gen_call(AstNode_t* node, bool keep){
+static void gen_call(AstNode_t* node){
     if (!node) return;
-    (void)keep;
+    Builtin_t func_type = node->data.func_call.builtin_type; 
 
+    if(func_type){
+        switch (func_type){
+            case BUILTIN_PRINT:
+                printf("WRITE ");
+                put_symb(node->data.func_call.args->node);
+                putchar('\n');
+                emit("PUSHS nil@nil");
+                break;
+            default:
+                break;
+        }
+    }
 }
 
 
@@ -294,10 +305,6 @@ static void gen_statement(AstNode_t* stmt){
         break;
     case AST_RETURN:
         break;
-    case AST_FUNC_CALL:
-        gen_call(stmt, false);
-        break;
-
     default:
         break;
     }
