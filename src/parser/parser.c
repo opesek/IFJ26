@@ -16,6 +16,7 @@
 #include "token.h"
 #include "lexer.h"
 #include "expression.h"
+#include "memory.h"
 
 #define OK     1
 #define NOK    0
@@ -39,7 +40,7 @@ static int check_consume_or_skip(TokenType_t token_type, parser_context_t *ctx){
    if (ctx->can_change){
       ctx->can_change = false;
       
-      get_token(ctx->token);
+      get_token(&ctx->token);
    }
 
    if (ctx->token.type == token_type){
@@ -55,7 +56,7 @@ static void check_and_consume(TokenType_t token_type, parser_context_t *ctx, cha
 
    // if we've already read a token with consume_or_skip and the token didnt match, we reuse the same
    if (ctx->can_change){
-      get_token(ctx->token);
+      get_token(&ctx->token);
    }
    ctx->can_change = true;
 
@@ -81,9 +82,11 @@ static AstNode_t* parse_var_declaration(parser_context_t *ctx){
    AstNode_t *decl_node = ast_new_node(AST_DECL, ctx->token.pos_x, ctx->token.pos_y);
 
    if (ctx->token.type == T_VAL){
+      check_and_consume(T_VAL, ctx, "");
       decl_node->data.decl.is_mutable = false;
    } else {
       decl_node->data.decl.is_mutable = true;
+      check_and_consume(T_VAR, ctx, "");
    }
 
    check_and_consume(T_ID, ctx, "expected identifier after 'val' or 'var'");
@@ -110,11 +113,11 @@ static AstNode_t* parse_var_declaration(parser_context_t *ctx){
          case T_BOOLEAN:
             decl_node->data.decl.decl_type = DT_BOOL;
             break;
-                  default:
+         default:
             error_exit(ctx->token.pos_x, ctx->token.pos_y, "expected type after ':'", ERR_SYNTAX);
             break;
       }
-} else{
+   } else{
       decl_node->data.decl.decl_type = DT_UNKNOWN;
    }
 
@@ -131,6 +134,8 @@ static AstNode_t* parse_var_declaration(parser_context_t *ctx){
 
 static AstNode_t* parse_block(parser_context_t *ctx); // Forward declaration
 static AstNode_t* parse_if_statement(parser_context_t *ctx){
+   check_and_consume(T_IF, ctx, "expected 'if' keyword");
+
    int pos_x = ctx->token.pos_x, pos_y = ctx->token.pos_y;
 
    AstNode_t* condition_node = parse_expression_wrap(ctx);
@@ -143,7 +148,7 @@ static AstNode_t* parse_if_statement(parser_context_t *ctx){
    check_and_consume(T_EOL, ctx, "expected end of line");
 
    check_and_consume(T_INDENT, ctx, "expected indented block");
-   
+
    AstNode_t* if_block = parse_block(ctx);
 
    check_and_consume(T_ELSE, ctx, "expected 'else' after if block");
@@ -162,12 +167,14 @@ static AstNode_t* parse_if_statement(parser_context_t *ctx){
    if_node->data.if_stmt.then_block = if_block;
    if_node->data.if_stmt.else_block = else_block;
 
-   check_and_consume(T_EOL, ctx, "expected end of line");
+   //check_and_consume(T_EOL, ctx, "expected end of line");
 
    return if_node;
 }
 
 static AstNode_t* parse_while(parser_context_t *ctx){
+   check_and_consume(T_WHILE, ctx, "expected 'while' keyword");
+
    int pos_x = ctx->token.pos_x, pos_y = ctx->token.pos_y;
 
    AstNode_t* condition_node = parse_expression_wrap(ctx);
@@ -188,12 +195,14 @@ static AstNode_t* parse_while(parser_context_t *ctx){
    while_node->data.while_stmt.condition = condition_node;
    while_node->data.while_stmt.body_block = while_block;
 
-   check_and_consume(T_EOL, ctx, "expected end of line");
+   //check_and_consume(T_EOL, ctx, "expected end of line");
 
    return while_node;
 }
 
 static AstNode_t *parse_assignment(parser_context_t *ctx){
+   check_and_consume(T_ID, ctx, "expected identifier in assignment");
+
    AstNode_t *asgmt_node = ast_new_node(AST_ASSIGN, ctx->token.pos_x, ctx->token.pos_y);
 
    char *var_name = (char*)mem_alloc(strlen(ctx->token.token_string) + 1);
@@ -230,12 +239,13 @@ static void parse_func_call_args(AstNodeList_t **args_out, parser_context_t *ctx
       return;
    }
    while (1){
-      AstNode_t *expr = parse_expression_wrap(&ctx->token);
+      AstNode_t *expr = parse_expression_wrap(ctx);
 
       ast_list_append(args_out, expr);
 
       // Expression neprecetlo posledni token, diky tomu muzeme jenom zkontrolova takto
       if (ctx->token.type == T_RPAR){
+         check_and_consume(T_RPAR, ctx, "expected ')' after function arguments");
          break;
       } else if (ctx->token.type != T_COMMA){
          error_exit(ctx->token.pos_x, ctx->token.pos_y, "expected ',' or ')' after function argument", ERR_SYNTAX);
@@ -244,13 +254,15 @@ static void parse_func_call_args(AstNodeList_t **args_out, parser_context_t *ctx
 }
 
 static AstNode_t *parse_function_call(parser_context_t *ctx){
+   check_and_consume(T_ID, ctx, "expected function name in function call");
+
    AstNode_t *func_node = ast_new_node(AST_FUNC_CALL, ctx->token.pos_x, ctx->token.pos_y);
 
    char *func_name = (char*)mem_alloc(strlen(ctx->token.token_string) + 1);
    strcpy(func_name, ctx->token.token_string);
    func_node->data.assign.name = func_name;
 
-   parse_func_call_args(&func_node->data.func_call.args, ctx);
+   parse_func_call_args(&func_node->data.func_call.args, ctx); 
 
    func_node->data.func_call.builtin_type = parse_builtin_type(func_name);
 
@@ -260,6 +272,8 @@ static AstNode_t *parse_function_call(parser_context_t *ctx){
 }
 
 static AstNode_t *parse_return(parser_context_t *ctx){
+   check_and_consume(T_RETURN, ctx, "expected 'return' keyword");
+
    AstNode_t *ret_node = ast_new_node(AST_RETURN, ctx->token.pos_x, ctx->token.pos_y);
 
    // TODO maybe error if return empty
@@ -276,7 +290,7 @@ static AstNode_t *parse_return(parser_context_t *ctx){
 }
 
 static AstNode_t *parse_standalone_expression(parser_context_t *ctx){
-   AstNode_t *expr_node = parse_expression(ctx);
+   AstNode_t *expr_node = parse_expression(&ctx->token);
 
    if (ctx->token.type != T_EOL){
       error_exit(ctx->token.pos_x, ctx->token.pos_y, "expected end of line", ERR_SYNTAX);
@@ -317,8 +331,8 @@ static AstNode_t* parse_block(parser_context_t *ctx){
                node = parse_standalone_expression(ctx);
             }
 
-                           ast_list_append(&block_node->data.block.statements, node);
-                     } break;
+            ast_list_append(&block_node->data.block.statements, node);
+         } break;
 
          case T_IF:{
             AstNode_t *if_node = parse_if_statement(ctx);
@@ -349,13 +363,15 @@ static AstNode_t* parse_block(parser_context_t *ctx){
             error_exit(ctx->token.pos_x, ctx->token.pos_y, "unknown token", ERR_SYNTAX);
          } break;
       }
+
+      ctx->can_change = true; // Musime dovolit cteni dalsiho tokenu, kdyby bylo zamknute z predchozich pokusu
    }
 }
 
 static void parse_func_args(AstNodeList_t **args_out, parser_context_t *ctx){
    // if we have left par then we loop through parameters until we hit the right one
    check_and_consume(T_LPAR, ctx, "expected '(' after function name");
-if (check_consume_or_skip(T_RPAR, ctx) == OK){
+   if (check_consume_or_skip(T_RPAR, ctx) == OK){
       return;
    }
    while (1){
@@ -392,7 +408,7 @@ if (check_consume_or_skip(T_RPAR, ctx) == OK){
          case T_BOOLEAN:
             var->data.decl.decl_type = DT_BOOL;
             break;
-                  default:
+         default:
             error_exit(ctx->token.pos_x, ctx->token.pos_y, "unknown parameter type", ERR_SYNTAX);
             break;
       }
@@ -400,7 +416,7 @@ if (check_consume_or_skip(T_RPAR, ctx) == OK){
       ast_list_append(args_out, var);
 
       // if comma exists, we go on
-if (check_consume_or_skip(T_COMMA, ctx) == OK){
+      if (check_consume_or_skip(T_COMMA, ctx) == OK){
          continue;
       } else{
          // if we dont have a comma, we expect a right paren
@@ -452,9 +468,10 @@ static void parse_function(AstNode_t *out_node, parser_context_t *ctx){
    check_and_consume(T_ASS, ctx, "expected assignment operator");
 
    if (check_consume_or_skip(T_EOL, ctx) == OK){
-   check_and_consume(T_INDENT, ctx, "expected indented block");
-block = parse_block(ctx);
-} else{
+      check_and_consume(T_INDENT, ctx, "expected indented block");
+      block = parse_block(ctx);
+   } else{
+      ctx->can_change = true;
       block = parse_standalone_expression(ctx);
    }
 
@@ -470,18 +487,19 @@ static void parse_top(AstNode_t* program_tree, parser_context_t *ctx){
 
       switch (ctx->token.type){
          case T_DEF:{
-         AstNode_t *func_node = ast_new_node(AST_FUNCTION, ctx->token.pos_x, ctx->token.pos_y);
-         parse_function(func_node, ctx);
-      ast_list_append(&program_tree->data.program.funcs, func_node);
+            check_and_consume(T_DEF, ctx, "expected 'def' keyword");
+            AstNode_t *func_node = ast_new_node(AST_FUNCTION, ctx->token.pos_x, ctx->token.pos_y);
+            parse_function(func_node, ctx);
+            ast_list_append(&program_tree->data.program.funcs, func_node);
          } break;
          case T_MAIN:{
             check_and_consume(T_MAIN, ctx, "expected 'main' keyword"); // jenom aby jsme vycistili token pro dalsi praci s nim
-check_consume_or_skip(T_EOL, ctx); // we need to make sure to bypass eol from lexer
-         check_and_consume(T_DEF, ctx, "expected 'def' keyword"); // if main we first need to get rid of def token so we can match the functions
-         AstNode_t *func_node = ast_new_node(AST_FUNCTION, ctx->token.pos_x, ctx->token.pos_y);
-         func_node->data.function.is_main = true;
-         parse_function(func_node, ctx);
-      ast_list_append(&program_tree->data.program.funcs, func_node);
+            check_consume_or_skip(T_EOL, ctx); // we need to make sure to bypass eol from lexer
+            check_and_consume(T_DEF, ctx, "expected 'def' keyword"); // if main we first need to get rid of def token so we can match the functions
+            AstNode_t *func_node = ast_new_node(AST_FUNCTION, ctx->token.pos_x, ctx->token.pos_y);
+            func_node->data.function.is_main = true;
+            parse_function(func_node, ctx);
+            ast_list_append(&program_tree->data.program.funcs, func_node);
          } break;
          // TODO rozsireni
          default:{
@@ -508,16 +526,18 @@ AstNode_t* parse_program(){
    // parse the import statement : import ifj26.*
    check_and_consume(T_IMPORT, &ctx, "expected import statement");
    check_and_consume(T_IMPORT_STR, &ctx, "expected import string");
-   check_and_consume(T_EOL, &ctx, "expected end of line");
 
    if (strcmp(ctx.token.token_string, "ifj26.*") != 0){
       error_exit(ctx.token.pos_x, ctx.token.pos_y, "missing ifj26.* import", ERR_SYNTAX);
    }
 
+   char *imprt = (char*)mem_alloc(strlen(ctx.token.token_string) + 1); // null terminator
+   strcpy(imprt, ctx.token.token_string);
+
+   check_and_consume(T_EOL, &ctx, "expected end of line");
+
    AstNode_t *import_node = ast_new_node(AST_IMPORT, ctx.token.pos_x, ctx.token.pos_y);
 
-      char *imprt = mem_alloc(strlen(ctx.token.token_string) + 1); // null terminator
-   strcpy(imprt, ctx.token.token_string);
 
    import_node->data.import.name = imprt;
 
