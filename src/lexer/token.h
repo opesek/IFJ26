@@ -14,6 +14,7 @@
 
 #include "dynstring.h"
 
+// TODO token dot and token any
 typedef enum {
    T_DEF, T_DO, T_DOUBLE, T_ELSE, T_IF, T_IMPORT,
    T_INT, T_RETURN, T_STRING, T_THEN, T_UNIT, T_VAL,
@@ -25,15 +26,9 @@ typedef enum {
    T_LPAR, T_RPAR, T_COL, T_COMMA,
    T_ID,
    T_INTLIT, T_DLIT, T_STRLIT, T_ULIT,
-   T_EOL, T_EOF, T_INDENT, T_DEDENT
+   T_EOL, T_EOF, T_INDENT, T_DEDENT, 
+   T_IMPORT_STR, T_ASS
 } TokenType_t;
-
-static const char *keywords[] = {
-   "def", "do", "Double", "else", "if", "import",
-   "Int", "return", "String", "then", "Unit", "val",
-   "var", "while", "Boolean", "case", "class",
-   "extension", "for", "List", "match", "type"
-};
 
 typedef struct {
    TokenType_t type;
