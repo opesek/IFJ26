@@ -18,7 +18,7 @@
 #include "ifj_error.h"
 #include "memory.h"
 
-DataType_t semantic_expesion(AstNode_t *node, ScopeStack *scopes, SymTable *global_func_table);
+DataType_t semantic_expression(AstNode_t *node, ScopeStack *scopes, SymTable *global_func_table);
 DataType_t semantic_unary_check(AstNode_t *node, ScopeStack *scopes, SymTable *global_func_table);
 DataType_t semantic_check_binary(AstNode_t *node, ScopeStack *scopes, SymTable *global_func_table);
 DataType_t semantic_changing_type(AstNode_t *node, ScopeStack *scopes);
@@ -43,19 +43,19 @@ DataType_t semantic_type(AstNode_t *type)
 {
    if (type == NULL)
    {
-      error_exit(-1, -1, "Chybi uzel parametru", ERR_INTERNAL);
+      error_exit(-1, -1, "parameter node is missing", ERR_INTERNAL);
       return DT_UNKNOWN;
    }
 
    // zjisti jestli parser uklada parametr jako AST_DECL!!!!!!!
    if (type->kind != AST_DECL)
    {
-      error_exit(type->y, -1, "Ocekavan parametr jako AST_DECL", ERR_INTERNAL);
+      error_exit(type->y, -1, "exptected AST_DECL node type", ERR_INTERNAL);
       return DT_UNKNOWN;
    }
    if (type->data.decl.name == NULL)
    {
-      error_exit(type->y, -1, "CHybí jmeno parametru", ERR_INTERNAL);
+      error_exit(type->y, -1, "parameter name is missing", ERR_INTERNAL);
    }
    return type->data.decl.declared_type;
 }
@@ -71,24 +71,24 @@ static void semantic_register_functions(AstNodeList_t *functions, SymTable *tabl
       // Overeni uzlu funkce
       if (function == NULL)
       {
-         error_exit(-1, -1, "Chybi uzel funkce", ERR_INTERNAL);
+         error_exit(-1, -1, "missing function node", ERR_INTERNAL);
       }
 
       if (function->kind != AST_FUNCTION)
       {
-         error_exit(function->y, -1, "Ocekavan uzel funkce", ERR_INTERNAL);
+         error_exit(function->y, -1, "expected function node", ERR_INTERNAL);
       }
       // Ziskani a kontrola jmena
       char *name = function->data.function.name;
 
       if (name == NULL)
       {
-         error_exit(function->y, -1, "Chybi jmeno funkce", ERR_INTERNAL);
+         error_exit(function->y, -1, "function name missing", ERR_INTERNAL);
       }
 
       if (symtable_search(table, name) != NULL)
       {
-         error_exit(function->y, -1, "Redefinice funkce", ERR_SEM_REDEF);
+         error_exit(function->y, -1, "redefinition of a function", ERR_SEM_REDEF);
       }
 
       // Priprava zaznamu o funkci
@@ -117,7 +117,7 @@ static void semantic_register_functions(AstNodeList_t *functions, SymTable *tabl
       // lozeni pripraveneho zaznamu do tabulky
       if (!symtable_insert(table, name, symbol))
       {
-         error_exit(function->y, -1, "Redefinice funkce", ERR_SEM_REDEF);
+         error_exit(function->y, -1, "redefinition of a function", ERR_SEM_REDEF);
       }
 
       current = current->next;
@@ -125,7 +125,7 @@ static void semantic_register_functions(AstNodeList_t *functions, SymTable *tabl
 }
 
 // Overi existenci funkce @main
-void semantic_chack_main(AstNodeList_t *function)
+void semantic_check_main(AstNodeList_t *function)
 {
    size_t main_count = 0;
    AstNodeList_t *current = function;
@@ -136,11 +136,11 @@ void semantic_chack_main(AstNodeList_t *function)
       {
          if (func->data.function.params != NULL)
          {
-            error_exit(-1, -1, "Funkce @main nesmí mít parametry", ERR_SEM_ARGS);
+            error_exit(-1, -1, "function @main is not allowed to have parameters", ERR_SEM_ARGS);
          }
          if (func->data.function.ret_type != DT_UNIT)
          {
-            error_exit(-1, -1, "Funkce @main musí mít datový typ unit", ERR_SEM_TYPE);
+            error_exit(-1, -1, "function @main has to have a datatype unit", ERR_SEM_TYPE);
          }
          main_count++;
       }
@@ -148,11 +148,11 @@ void semantic_chack_main(AstNodeList_t *function)
    }
    if (main_count == 0)
    {
-      error_exit(-1, -1, "Chybi funkce @main", ERR_SEM_UNDEF);
+      error_exit(-1, -1, "missing function @main", ERR_SEM_UNDEF);
    }
    if (main_count > 1)
    {
-      error_exit(-1, -1, "Moc funkcí @main", ERR_SEM_REDEF);
+      error_exit(-1, -1, "too many @main functions", ERR_SEM_REDEF);
    }
 }
 
@@ -161,16 +161,16 @@ void semantic_analyze(AstNode_t *program_root)
 {
    if (program_root == NULL)
    {
-      error_exit(-1, -1, "Chybi AST programu", ERR_INTERNAL);
+      error_exit(-1, -1, "missing AstNode of program", ERR_INTERNAL);
    }
    if (program_root->kind != AST_PROGRAM)
    {
-      error_exit(-1, -1, "Kořen AST není  program", ERR_INTERNAL);
+      error_exit(-1, -1, "ast root isn't program node", ERR_INTERNAL);
    }
 
-   SymTable *global_func_table = symtable_init();
+   SymTable *global_func_table = symtable_init(); // TODO rewrite to new api
    semantic_register_functions(program_root->data.program.funcs, global_func_table);
-   semantic_chack_main(program_root->data.program.funcs);
+   semantic_check_main(program_root->data.program.funcs); // TODO these two can be merged
 
    ScopeStack *scopes = scopestack_init();
    AstNodeList_t *current = program_root->data.program.funcs;
@@ -187,7 +187,7 @@ static DataType_t semantic_AST_to_sem_type(AstNode_t *node)
 {
    if (node == NULL)
    {
-      error_exit(-1, -1, "Chybi uzel literálu", ERR_INTERNAL);
+      error_exit(-1, -1, "missing literal node", ERR_INTERNAL);
    }
 
    switch (node->kind)
@@ -205,7 +205,7 @@ static DataType_t semantic_AST_to_sem_type(AstNode_t *node)
       return DT_UNIT;
 
    default:
-      error_exit(node->y, -1, "Ocekavan literal", ERR_INTERNAL);
+      error_exit(node->y, -1, "expected literal", ERR_INTERNAL);
       return DT_UNKNOWN;
    }
 }
@@ -253,12 +253,12 @@ DataType_t semantic_minus_type(DataType_t operand)
    }
    else
    {
-      error_exit(-1, -1, "Minus vyžaduje Int nebo Double", ERR_SEM_TYPE);
+      error_exit(-1, -1, "minus requires Int or Double", ERR_SEM_TYPE);
    }
 }
 
 // Urči výsledny typ operace se dvěma ciselnymi operandy
-DataType_t semantic_numeric_reselt(DataType_t left, DataType_t right)
+DataType_t semantic_numeric_result(DataType_t left, DataType_t right)
 {
    if (semantic_is_numeric(left) == true && semantic_is_numeric(right) == true)
    {
@@ -281,7 +281,7 @@ DataType_t semantic_plus_type(DataType_t left, DataType_t right)
    {
       return DT_STRING;
    }
-   return semantic_numeric_reselt(left, right);
+   return semantic_numeric_result(left, right);
 }
 // Ověří kompatibilitu typů pro <, >, <=, >=
 bool semantic_comparison(DataType_t left, DataType_t right)
@@ -303,11 +303,11 @@ bool semantic_equality(DataType_t left, DataType_t right)
    return false;
 }
 
-// Zjistí typy obou operandu a podle operatoru určí typ visledku
+// Zjistí typy obou operandu a podle operatoru určí typ vysledku
 DataType_t semantic_check_binary(AstNode_t *node, ScopeStack *scopes, SymTable *global_func_table)
 {
-   DataType_t right_type = semantic_expesion(node->data.expr.right, scopes, global_func_table);
-   DataType_t left_type = semantic_expesion(node->data.expr.left, scopes, global_func_table);
+   DataType_t right_type = semantic_expression(node->data.expr.right, scopes, global_func_table);
+   DataType_t left_type = semantic_expression(node->data.expr.left, scopes, global_func_table);
 
    switch (node->data.expr.op)
    {
@@ -318,18 +318,18 @@ DataType_t semantic_check_binary(AstNode_t *node, ScopeStack *scopes, SymTable *
       }
       else
       {
-         error_exit(node->y, node->x, "Nekompatibilni typy pro scitani", ERR_SEM_TYPE);
+         error_exit(node->y, node->x, "uncompatible types for addition", ERR_SEM_TYPE);
       }
    case T_SUB:
    case T_MUL:
    case T_DIV:
-      if (semantic_numeric_reselt(left_type, right_type) != DT_UNKNOWN)
+      if (semantic_numeric_result(left_type, right_type) != DT_UNKNOWN)
       {
-         return semantic_numeric_reselt(left_type, right_type);
+         return semantic_numeric_result(left_type, right_type);
       }
       else
       {
-         error_exit(node->y, node->x, "Nekompatibilni typy aritmetickych operavi", ERR_SEM_TYPE);
+         error_exit(node->y, node->x, "uncompatible type of arithmetic operations", ERR_SEM_TYPE);
       }
 
    case T_LT:
@@ -342,7 +342,7 @@ DataType_t semantic_check_binary(AstNode_t *node, ScopeStack *scopes, SymTable *
       }
       else
       {
-         error_exit(node->y, node->x, "Nedaji se porovnavat", ERR_SEM_TYPE);
+         error_exit(node->y, node->x, "types are uncomparable", ERR_SEM_TYPE);
       }
    case T_EQ:
    case T_NEQ:
@@ -352,7 +352,7 @@ DataType_t semantic_check_binary(AstNode_t *node, ScopeStack *scopes, SymTable *
       }
       else
       {
-         error_exit(node->y, node->x, "Nedaji se porovnavat", ERR_SEM_TYPE);
+         error_exit(node->y, node->x, "types are uncomparable", ERR_SEM_TYPE);
       }
 
    default:
@@ -362,14 +362,14 @@ DataType_t semantic_check_binary(AstNode_t *node, ScopeStack *scopes, SymTable *
 // Zjisti typ operandu a zkontroluje unarni operaci
 DataType_t semantic_unary_check(AstNode_t *node, ScopeStack *scopes, SymTable *global_func_table)
 {
-   DataType_t operand_type = semantic_expesion(node->data.expr.right, scopes, global_func_table);
+   DataType_t operand_type = semantic_expression(node->data.expr.right, scopes, global_func_table);
    if (node->data.expr.op == T_SUB)
    {
       return semantic_minus_type(operand_type);
    }
    else
    {
-      error_exit(node->y, node->x, "Neznamy unarni operator", ERR_INTERNAL);
+      error_exit(node->y, node->x, "unknown unary operator", ERR_INTERNAL);
    }
 }
 
@@ -380,11 +380,11 @@ DataType_t semantic_changing_type(AstNode_t *node, ScopeStack *scopes)
    SymbolData *symbol = scopestack_lookup(scopes, name);
    if (symbol == NULL)
    {
-      error_exit(node->y, node->x, "Používáme nedefinovanou proměnou", ERR_SEM_UNDEF);
+      error_exit(node->y, node->x, "using undefined variable", ERR_SEM_UNDEF);
    }
    if (symbol->kind != SYM_VAR)
    {
-      error_exit(node->y, node->x, "Identifikátor není proměná ", ERR_SEM_UNDEF);
+      error_exit(node->y, node->x, "identificator is not a variable ", ERR_SEM_UNDEF);
    }
    else
    {
@@ -397,31 +397,31 @@ DataType_t semantic_function_call(AstNode_t *node, ScopeStack *scopes, SymTable 
 {
    if (node == NULL || scopes == NULL || global_func_table == NULL)
    {
-      error_exit(-1, -1, "Chybi volání funkce nebo tabulka symbolů", ERR_INTERNAL);
+      error_exit(-1, -1, "function call or stack table is missing", ERR_INTERNAL);
    }
    char *name = node->data.func_call.func_name;
-   SymbolData *symbol = symtable_search(global_func_table, name);
+   SymbolData *symbol = symtable_search(global_func_table, name); // scopestack_lookup
    if (symbol == NULL)
    {
-      error_exit(node->y, node->x, "Volana funkce neexistuje", ERR_SEM_UNDEF);
+      error_exit(node->y, node->x, "called function doesnt exist", ERR_SEM_UNDEF);
    }
    if (symbol->kind != SYM_FUNC)
    {
-      error_exit(node->y, node->x, "Identifikator neni funkce", ERR_SEM_UNDEF);
+      error_exit(node->y, node->x, "identifier is not a function", ERR_SEM_UNDEF);
    }
    size_t arg_count = semantic_parametr_count(node->data.func_call.args);
    if (arg_count != symbol->param_count)
    {
-      error_exit(node->y, node->x, "Nesprávný počet argumentů", ERR_SEM_ARGS);
+      error_exit(node->y, node->x, "wrong number of arguments", ERR_SEM_ARGS);
    }
    AstNodeList_t *argument = node->data.func_call.args;
    for (size_t i = 0; i < arg_count; i++)
    {
-      DataType_t source = semantic_expesion(argument->node, scopes, global_func_table);
+      DataType_t source = semantic_expression(argument->node, scopes, global_func_table);
       DataType_t target = symbol->param_types[i];
       if (!semantic_can_assign(source, target))
       {
-         error_exit(node->y, node->x, "Nekompatibilni typ argumentu", ERR_SEM_ARGS);
+         error_exit(node->y, node->x, "incompatible argument type", ERR_SEM_ARGS);
       }
       argument = argument->next;
    }
@@ -429,11 +429,11 @@ DataType_t semantic_function_call(AstNode_t *node, ScopeStack *scopes, SymTable 
 }
 
 // Podle druhu vyrazu zavola odpovídajici kontrolu a vrati jeho typ
-DataType_t semantic_expesion(AstNode_t *node, ScopeStack *scopes, SymTable *global_func_table)
+DataType_t semantic_expression(AstNode_t *node, ScopeStack *scopes, SymTable *global_func_table)
 {
    if (node == NULL)
    {
-      error_exit(-1, -1, "Chybi uzel vyrazu", ERR_INTERNAL);
+      error_exit(-1, -1, "missing expression node", ERR_INTERNAL);
       return DT_UNKNOWN;
    }
    switch (node->kind)
@@ -462,22 +462,22 @@ void semantic_check_declaration(AstNode_t *node, ScopeStack *scopes, SymTable *g
 {
    if (node == NULL || scopes == NULL)
    {
-      error_exit(-1, -1, "Chybi uzel deklarace nebo rozsahy promennych", ERR_INTERNAL);
+      error_exit(-1, -1, "missing declaration node or scope stack", ERR_INTERNAL);
    }
    if (node->kind != AST_DECL)
    {
-      error_exit(node->y, -1, "Ocekavan uzel deklarace", ERR_INTERNAL);
+      error_exit(node->y, -1, "expected declaration node", ERR_INTERNAL);
       return;
    }
    if (node->data.decl.name == NULL)
    {
-      error_exit(node->y, -1, "Chzbí jmeno proměné", ERR_INTERNAL);
+      error_exit(node->y, -1, "variable name missing", ERR_INTERNAL);
       return;
    }
 
    DataType_t target = node->data.decl.declared_type;
    AstNode_t *expression = node->data.decl.init_expr;
-   DataType_t source = semantic_expesion(expression, scopes, global_func_table);
+   DataType_t source = semantic_expression(expression, scopes, global_func_table);
 
    if (source == DT_UNKNOWN)
    {
@@ -492,7 +492,7 @@ void semantic_check_declaration(AstNode_t *node, ScopeStack *scopes, SymTable *g
    if (!semantic_can_assign(target, source))
    {
 
-      error_exit(node->y, -1, "chyba v typu", ERR_SEM_TYPE);
+      error_exit(node->y, -1, "incompatible assignment type", ERR_SEM_TYPE);
    }
    // Připrava zaznamu o promenne.
    SymbolData symbol = {0};
@@ -502,9 +502,9 @@ void semantic_check_declaration(AstNode_t *node, ScopeStack *scopes, SymTable *g
    symbol.type_known = true;
    symbol.is_mutable = node->data.decl.is_mutable;
 
-   if (!scopestack_insert_current(scopes, symbol.key, symbol))
+   if (!scopestack_insert_current(scopes, symbol.key, symbol)) // scopestack_insert
    {
-      error_exit(node->y, -1, "Redefinice promenne v aktualnim rozsahu", ERR_SEM_REDEF);
+      error_exit(node->y, -1, "redefinition of a variable in active scope", ERR_SEM_REDEF);
    }
 }
 // Zkontroluje přiřazení nové hodnoty do existujici proměnne
@@ -515,21 +515,21 @@ void semantic_check_variable_assignment(AstNode_t *node, ScopeStack *scopes, Sym
    SymbolData *symbol = scopestack_lookup(scopes, name);
    if (symbol == NULL)
    {
-      error_exit(node->y, node->x, "Proměná není defonována", ERR_SEM_UNDEF);
+      error_exit(node->y, node->x, "variable is undefined", ERR_SEM_UNDEF);
    }
    if (symbol->kind != SYM_VAR)
    {
-      error_exit(node->y, node->x, "Identifikator neni proměná", ERR_SEM_UNDEF);
+      error_exit(node->y, node->x, "identifier is not a variable", ERR_SEM_UNDEF);
    }
    if (!symbol->is_mutable)
    {
-      error_exit(node->y, node->x, "Proměná nejde přepisovat", ERR_SEM_MUT);
+      error_exit(node->y, node->x, "variable is immutable", ERR_SEM_MUT);
    }
    DataType_t target = symbol->data_type;
-   DataType_t source = semantic_expesion(expression, scopes, global_func_table);
+   DataType_t source = semantic_expression(expression, scopes, global_func_table);
    if (!semantic_can_assign(target, source))
    {
-      error_exit(node->y, node->x, "Typ výrazu neodpovídá typu proměné", ERR_SEM_TYPE);
+      error_exit(node->y, node->x, "expression type is incompatible with variable type", ERR_SEM_TYPE);
    }
    return;
 }
@@ -548,11 +548,11 @@ void semantic_check_block(AstNode_t *node, ScopeStack *scopes, SymTable *global_
 {
    if (node == NULL || scopes == NULL)
    {
-      error_exit(-1, -1, "Chybi block nebo rozsahy promennych", ERR_INTERNAL);
+      error_exit(-1, -1, "missing block node or scope stack", ERR_INTERNAL);
    }
    if (node->kind != AST_BLOCK)
    {
-      error_exit(node->y, node->x, "Očekává blok", ERR_INTERNAL);
+      error_exit(node->y, node->x, "expected node block", ERR_INTERNAL);
    }
    scopestack_push(scopes);
    semantic_check_statements(node->data.block.statements, scopes, global_func_table,return_type);
@@ -563,14 +563,14 @@ void semantic_if_check(AstNode_t *node, ScopeStack *scopes, SymTable *global_fun
 {
    if (node == NULL || scopes == NULL)
    {
-      error_exit(-1, -1, "Chybi if nebo rozsahy promennych", ERR_INTERNAL);
+      error_exit(-1, -1, "missing if or scope stack", ERR_INTERNAL);
    }
    AstNode_t *condition = node->data.if_stmt.condition;
-   DataType_t if_type = semantic_expesion(condition, scopes, global_func_table);
+   DataType_t if_type = semantic_expression(condition, scopes, global_func_table);
 
    if (if_type != DT_BOOL)
    {
-      error_exit(node->y, node->x, "Podminka if musi mit typ Boolean", ERR_SEM_TYPE);
+      error_exit(node->y, node->x, "condition has to be boolean type", ERR_SEM_TYPE);
    }
    semantic_check_block(node->data.if_stmt.then_block, scopes, global_func_table, return_type);
 
@@ -585,14 +585,14 @@ void semantic_while_check(AstNode_t *node, ScopeStack *scopes, SymTable *global_
 {
    if (node == NULL || scopes == NULL)
    {
-      error_exit(-1, -1, "Chybi while nebo rozsahy promennych", ERR_INTERNAL);
+      error_exit(-1, -1, "missing while or scope stack", ERR_INTERNAL);
    }
    AstNode_t *condition = node->data.while_stmt.condition;
-   DataType_t while_type = semantic_expesion(condition, scopes, global_func_table);
+   DataType_t while_type = semantic_expression(condition, scopes, global_func_table);
 
    if (while_type != DT_BOOL)
    {
-      error_exit(node->y, node->x, "Podminka while musi mit typ Boolean", ERR_SEM_TYPE);
+      error_exit(node->y, node->x, "while condition has to be boolean type", ERR_SEM_TYPE);
    }
    semantic_check_block(node->data.while_stmt.body_block, scopes, global_func_table, return_type);
 }
@@ -602,23 +602,23 @@ void semantic_check_return(AstNode_t *node, ScopeStack *scopes, SymTable *global
 {
    if (node == NULL || scopes == NULL || global_func_table == NULL)
    {
-      error_exit(-1, -1, "Chybi return nebo tabulka simbolu", ERR_INTERNAL);
+      error_exit(-1, -1, "return or scope stack is missing", ERR_INTERNAL);
    }
    if (node->kind != AST_RETURN)
    {
-      error_exit(node->y, node->x, "Ošekává se return", ERR_INTERNAL);
+      error_exit(node->y, node->x, "return node is expected", ERR_INTERNAL);
    }
    // Funkce obsahujici return musi mit uvedeny navratovy typ.
    if (return_type == DT_UNKNOWN)
    {
       error_exit(node->y, node->x,
-                 "Funkce s return musi mit uvedeny navratovy typ",
+                 "function with return has to have a return datatype",
                  ERR_SEM_TYPE);
       return;
    }
 
    AstNode_t *expression = node->data.ret_stmt.expr;
-   DataType_t source = semantic_expesion(expression, scopes, global_func_table);
+   DataType_t source = semantic_expression(expression, scopes, global_func_table);
 
    if (source == DT_UNKNOWN)
    {
@@ -652,7 +652,7 @@ void semantic_check_statement(AstNode_t *node, ScopeStack *scopes, SymTable *glo
 {
    if (node == NULL || scopes == NULL)
    {
-      error_exit(-1, -1, "Chybi prikaz nebo rozsahy promennych", ERR_INTERNAL);
+      error_exit(-1, -1, "missing statement of scope range", ERR_INTERNAL);
    }
    switch (node->kind)
    {
@@ -685,11 +685,11 @@ void semantic_check_function(AstNode_t *node, ScopeStack *scopes, SymTable *glob
 {
    if (node == NULL || scopes == NULL)
    {
-      error_exit(-1, -1, "Chybi funkce nebo rozsahy promennych", ERR_INTERNAL);
+      error_exit(-1, -1, "function missing or the range of scopes", ERR_INTERNAL);
    }
    if (node->kind != AST_FUNCTION)
    {
-      error_exit(node->y, node->x, "Ocekavan uzel funkce", ERR_INTERNAL);
+      error_exit(node->y, node->x, "expected function node", ERR_INTERNAL);
    }
 
    scopestack_push(scopes);
@@ -706,18 +706,18 @@ void semantic_check_function(AstNode_t *node, ScopeStack *scopes, SymTable *glob
 
       if (!scopestack_insert_current(scopes, symbol.key, symbol))
       {
-         error_exit(param->y, param->x, "Duplicitni jmeno parametru", ERR_SEM_REDEF);
+         error_exit(param->y, param->x, "duplicate parameter name", ERR_SEM_REDEF);
       }
       current = current->next;
    }
    AstNode_t *body = node->data.function.body_block;
    if (body == NULL)
    {
-      error_exit(node->y, node->x, "Chybi telo funkce", ERR_INTERNAL);
+      error_exit(node->y, node->x, "missing function body block", ERR_INTERNAL);
    }
    if (body->kind != AST_BLOCK)
    {
-      error_exit(body->y, body->x, "Ocekavan blok tela funkce", ERR_INTERNAL);
+      error_exit(body->y, body->x, "expected function block node", ERR_INTERNAL);
    }
    semantic_check_statements(body->data.block.statements, scopes, global_func_table,node->data.function.ret_type);
    scopestack_pop(scopes);
