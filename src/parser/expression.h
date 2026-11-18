@@ -16,7 +16,7 @@
 
 /// @brief Parses an expression
 /// @return Pointer to the AST node representing the parsed expression
-AstNode* parse_expression(Token* cur_token);
+AstNode_t* parse_expression(Token_t* cur_token);
 
 
 #endif
