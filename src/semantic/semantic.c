@@ -15,8 +15,8 @@
 
 */
 #include "semantic.h"
-#include "../common/error.h"
-#include "../common/memory.h"
+#include "ifj_error.h"
+#include "memory.h"
 
 DataType_t semantic_expesion(AstNode_t *node, ScopeStack *scopes, SymTable *global_func_table);
 DataType_t semantic_unary_check(AstNode_t *node, ScopeStack *scopes, SymTable *global_func_table);
