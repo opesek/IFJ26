@@ -59,16 +59,15 @@ CG_TEST_FILES := $(wildcard tests/codegen/*.c)
 CG_TEST_TARGETS := $(patsubst tests/codegen/%.c, build/%, $(CG_TEST_FILES))
 
 codegen-test: $(CG_TEST_TARGETS)
-	@echo "===================="
+	@echo "========================"
 	@echo "Running codegen tests..."
-	@echo "===================="
+	@echo "========================"
 	@for test in $(CG_TEST_TARGETS); do \
-		echo " "; \
-		echo "=== Running $$test ==="; \
-		./$$test || exit 1; \
+		echo "Running $$test -> $$test.code"; \
+		./$$test > $$test.code || exit 1; \
 	done
-	@echo "\nAll codegen tests done. \n\n"
+	@printf "\nAll codegen tests done.\n\n"
 
-build/%: tests/codegen/%.c
+build/%: tests/codegen/%.c $(CG_TEST_SRC_FILES)
 	@mkdir -p build
-	$(CC) $(CFLAGS) $^ $(CG_TEST_SRC_FILES) -o $@
+	$(CC) $(CFLAGS) $< $(CG_TEST_SRC_FILES) -o $@
