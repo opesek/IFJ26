@@ -30,6 +30,7 @@
 
 // keeps track of the function in nested blocks with return
 static AstNode_t* cur_function = NULL;
+static int label_cnt = 0;
 
 static void gen_program(AstNode_t* node);
 static void gen_function(AstNode_t* node);
@@ -250,18 +251,28 @@ static void gen_function(AstNode_t* node){
 static void gen_call(AstNode_t* node){
     if (!node) return;
     Builtin_t func_type = node->data.func_call.builtin_type; 
+    AstNodeList_t* arg = node->data.func_call.args;
 
-    if(func_type){
-        switch (func_type){
-            case BUILTIN_PRINT:
-                printf("WRITE ");
-                put_symb(node->data.func_call.args->node);
-                putchar('\n');
-                emit("PUSHS nil@nil");
-                break;
-            default:
-                break;
-        }
+    switch (func_type){
+        case BUILTIN_NONE:
+            while(arg){
+                gen_expr(arg->node);
+                arg = arg->next;
+            }
+            emit("CALL $%s", node->data.func_call.func_name);
+            break;
+        case BUILTIN_PRINT:
+            // special case for Unit type
+            if(arg->node->type == DT_UNIT) emit("WRITE string@()");
+            
+            // might add special case for terms only -> faster than using stack
+            gen_expr(node->data.func_call.args->node);
+            emit("POPS LF@%%t1");
+            emit("WRITE LF@%%t1");
+            emit("PUSHS nil@nil");
+            break;
+        default:
+            break;
     }
 }
 
@@ -299,10 +310,40 @@ static void gen_statement(AstNode_t* stmt){
     case AST_BLOCK:
         gen_block(stmt);
         break;
-    case AST_IF:
-        break;
-    case AST_WHILE:
-        break;
+    case AST_IF:{
+        int id = label_cnt++;
+        
+        gen_expr(stmt->data.if_stmt.condition); // evaluate condition and push on stack
+        emit("PUSHS bool@false");
+        emit("JUMPIFEQS $if$%d$else", id); // if condition false -> jump to else
+        
+        gen_block(stmt->data.if_stmt.then_block);
+        
+        if(stmt->data.if_stmt.else_block){
+            emit("JUMP $if$%d$end", id); // after then block -> jump to end
+            emit("LABEL $if$%d$else", id);
+
+            gen_block(stmt->data.if_stmt.else_block);
+
+            emit("LABEL $if$%d$end", id);
+        }else{
+            // else label acts as end if no else branch is present
+            emit("LABEL $if$%d$else", id);
+        }
+        break;}
+    case AST_WHILE:{
+        int id = label_cnt++;
+
+        emit("LABEL $while$%d$start", id);
+        gen_expr(stmt->data.while_stmt.condition);
+        emit("PUSHS bool@false");
+        emit("JUMPIFEQS $while$%d$end", id); // while condition false -> jump to end
+        
+        gen_block(stmt->data.while_stmt.body_block);
+        emit("JUMP $while$%d$start", id);
+
+        emit("LABEL $while$%d$end", id);
+        break;}
     case AST_RETURN:
         break;
     default:
@@ -338,6 +379,8 @@ static void gen_expr(AstNode_t* expr){
             if(expr->type == DT_DOUBLE) emit("PUSHS float@-0x1p+0");
             else emit("PUSHS int@-1");
             emit("MULS");
+        }else{
+            gen_expr(expr->data.expr.left);
         }
         break;
     default:
