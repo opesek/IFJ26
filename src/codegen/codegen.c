@@ -35,6 +35,8 @@ static int label_cnt = 0;
 static void gen_program(AstNode_t* node);
 static void gen_function(AstNode_t* node);
 static void gen_call(AstNode_t* node);
+static void gen_read(const char* type, const char* fallback);
+static void gen_substr(void);
 static void gen_block(AstNode_t* node);
 static void gen_statement(AstNode_t* node);
 static void gen_expr(AstNode_t* node);
@@ -83,6 +85,7 @@ static void emit_op(AstNode_t* expr){
     case T_GE: emit("LTS"); emit("NOTS"); break;
     case T_NEQ: emit("EQS"); emit("NOTS"); break;
     default:
+        error_exit(-1, -1, "Unknown operator in 'emit_op()'", ERR_INTERNAL);
         break;
     }
 }
@@ -162,6 +165,7 @@ static void put_symb(AstNode_t* node){
             printf("LF@%s", node->data.var_reference.cg_name);
             break;
         default:
+            error_exit(-1, -1, "Unknown type in 'put_symb()'", ERR_INTERNAL);
             break;
     }
 }
@@ -254,29 +258,154 @@ static void gen_call(AstNode_t* node){
     AstNodeList_t* arg = node->data.func_call.args;
 
     switch (func_type){
-        case BUILTIN_NONE:
-            while(arg){
-                gen_expr(arg->node);
-                arg = arg->next;
-            }
-            emit("CALL $%s", node->data.func_call.func_name);
-            break;
-        case BUILTIN_PRINT:
-            // special case for Unit type
+    case BUILTIN_NONE:
+        while(arg){
             gen_expr(arg->node);
-            if(arg->node->type == DT_UNIT){
-                emit("POPS LF@%%trash");
-                emit("WRITE string@()");
-            } 
-            else{
-                emit("POPS LF@%%t1");
-                emit("WRITE LF@%%t1");
-            }
-            emit("PUSHS nil@nil");
+            arg = arg->next;
+        }
+        emit("CALL $%s", node->data.func_call.func_name);
+        break;
+    case BUILTIN_PRINT:
+        // special case for Unit type
+        gen_expr(arg->node);
+        if(arg->node->type == DT_UNIT){
+            emit("POPS LF@%%trash");
+            emit("WRITE string@()");
+        } 
+        else{
+            emit("POPS LF@%%t1");
+            emit("WRITE LF@%%t1");
+        }
+        emit("PUSHS nil@nil");
+        break;
+    case BUILTIN_READLINE:
+        gen_read("string", "");
+        break;
+    case BUILTIN_READINT:
+        gen_read("int", "0");
+        break;
+    case BUILTIN_READDOUBLE:
+        gen_read("float", "0x0p+0");
+        break;
+    case BUILTIN_TOSTR:
+        gen_expr(arg->node);
+        switch (arg->node->type){
+        case DT_BOOL:{
+            int id = label_cnt++;
+            emit("PUSHS bool@false");
+            emit("JUMPIFEQS $tostr$%d$false", id);
+
+            emit("PUSHS string@true");
+            emit("JUMP $tostr$%d$end", id);
+            
+            emit("LABEL $tostr$%d$false", id);
+            emit("PUSHS string@false");
+            emit("LABEL $tostr$%d$end", id);
+            break;}
+        case DT_DOUBLE: emit("FLOAT2STRS"); break;
+        case DT_INT: emit("INT2STRS"); break;
+        case DT_STRING: break;
+        case DT_UNIT:
+            emit("POPS LF@%%trash");
+            emit("PUSHS string@()");
             break;
         default:
+            error_exit(-1, -1, "Unknown type in toStr()", ERR_INTERNAL);
             break;
+        }
+        break;
+    case BUILTIN_TOINT:
+        gen_expr(arg->node);
+        if(arg->node->type == DT_DOUBLE) emit("FLOAT2INTS");
+        else error_exit(-1, -1, "Invalid argument type in toInt()", ERR_INTERNAL);
+        break;
+    case BUILTIN_STRLENGTH:
+        gen_expr(arg->node);
+        emit("POPS LF@%%t1");
+        emit("STRLEN LF@%%t2 LF@%%t1");
+        emit("PUSHS LF@%%t2");
+        break;
+    case BUILTIN_SUBSTR:
+        while(arg){
+            gen_expr(arg->node);
+            arg = arg->next;
+        }
+        emit("CALL $%%substr");
+        break;
+    default:
+        error_exit(-1, -1, "Unknown builtin function type in 'gen_call()'", ERR_INTERNAL);
+        break;
     }
+}
+
+static void gen_substr(void){
+    // required prologue
+    emit("LABEL $%%substr");
+    emit("CREATEFRAME");
+    emit("PUSHFRAME");
+
+    // DEFVAR and POPS parameters
+    emit("DEFVAR LF@end");
+    emit("DEFVAR LF@start");
+    emit("DEFVAR LF@s");
+    emit("POPS LF@end");
+    emit("POPS LF@start");
+    emit("POPS LF@s");
+
+    emit("DEFVAR LF@len");
+    emit("DEFVAR LF@res");
+    emit("DEFVAR LF@cnt");
+    emit("DEFVAR LF@ch");
+    emit("DEFVAR LF@cond");
+
+    emit("STRLEN LF@len LF@s");
+
+    // start < 0
+    emit("LT LF@cond LF@start int@0");
+    emit("JUMPIFEQ $%%substr$err LF@cond bool@true");
+    // end < 0
+    emit("LT LF@cond LF@end int@0");
+    emit("JUMPIFEQ $%%substr$err LF@cond bool@true");
+    // start > end
+    emit("GT LF@cond LF@start LF@end");
+    emit("JUMPIFEQ $%%substr$err LF@cond bool@true");
+    // start >= len
+    emit("LT LF@cond LF@start LF@len"); 
+    emit("JUMPIFEQ $%%substr$err LF@cond bool@false");
+    // end > len
+    emit("GT LF@cond LF@end LF@len"); 
+    emit("JUMPIFEQ $%%substr$err LF@cond bool@true");
+
+    // appends s[cnt] to res 
+    emit("MOVE LF@res string@");
+    emit("MOVE LF@cnt LF@start");
+    emit("LABEL $%%substr$loop");
+    emit("JUMPIFEQ $%%substr$done cnt end");
+    emit("GETCHAR LF@ch LF@s LF@cnt");
+    emit("CONCAT LF@res LF@res LF@ch");
+    emit("ADD LF@cnt LF@cnt int@1");
+    emit("JUMP $%%substr$loop");
+    
+    emit("LABEL $%%substr$done");
+    
+    // required epilogue
+    emit("POPFRAME");
+    emit("RETURN");
+
+    emit("LABEL $%%substr$err");
+    emit("EXIT int@40");
+}
+
+
+static void gen_read(const char* type, const char* fallback){
+    int id = label_cnt++;
+
+    emit("READ LF@%%t1 %s", type);
+    // READ returns nil on EOF, wrong-format, out-of-range -> must return fallback ("", 0, 0.0) 
+    emit("JUMPIFNEQ $read$%d$ok LF@%%t1 nil@nil", id);
+    emit("MOVE LF@%%t1 %s@%s", type, fallback);
+    emit("LABEL $read$%d$ok", id);
+    emit("PUSHS LF@%%t1");
 }
 
 
@@ -351,7 +480,7 @@ static void gen_statement(AstNode_t* stmt){
         if(stmt->data.ret_stmt.expr) gen_expr(stmt->data.ret_stmt.expr);
         else emit("PUSHS nil@nil");
 
-        if(cur_function->data.function.ret_type == DT_UNIT){
+        if(cur_function->data.function.ret_type == DT_UNIT && stmt->data.ret_stmt.expr){
             emit("POPS LF@%%trash");
             emit("PUSHS nil@nil");
         }
@@ -360,6 +489,7 @@ static void gen_statement(AstNode_t* stmt){
         emit("RETURN");
         break;
     default:
+        error_exit(-1, -1, "Unknown statement in 'gen_statement()'", ERR_INTERNAL);
         break;
     }
 }
@@ -392,11 +522,15 @@ static void gen_expr(AstNode_t* expr){
             if(expr->type == DT_DOUBLE) emit("PUSHS float@-0x1p+0");
             else emit("PUSHS int@-1");
             emit("MULS");
-        }else{ // TODO: add '!' branch
+        }
+        else if (expr->data.expr.op == T_ADD){ // TODO: add '!' branch
             gen_expr(expr->data.expr.left);
+        }else{
+            error_exit(-1, -1, "Unsupported unary operator in 'gen_expr()'", ERR_INTERNAL);
         }
         break;
     default:
+        error_exit(-1, -1, "Unknown expression in 'gen_expr()'", ERR_INTERNAL);
         break;
     }
 
