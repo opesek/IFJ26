@@ -1,6 +1,6 @@
 CC := gcc
-CFLAGS := -Wall -g
-INC_FLAGS := -Isrc/common -Isrc/lexer -Isrc/parser
+CFLAGS := -Wall
+INC_FLAGS := -Isrc/common -Isrc/lexer -Isrc/parser -Isrc/semantic -Isrc/symtable -Isrc/codegen
 
 CFLAGS += $(INC_FLAGS)
 
@@ -29,15 +29,16 @@ EXCLUDE_SRC :=
 
 SRC_FILES := $(filter-out $(EXCLUDE_SRC), $(SRC_FILES))
 
+
 OBJ_FILES := $(patsubst %.c, build/%.o, $(SRC_FILES))
 
+
+.PHONY: clean all run codegen-test parser-tests
 
 $(TARGET): $(OBJ_FILES)
 	@mkdir -p build
 	$(CC) $(OBJ_FILES) -o $@
 
-parser_tests: $(OBJ_FILES)
-	
 
 build/%.o: %.c
 	@mkdir -p $(dir $@)
@@ -52,13 +53,14 @@ debug-clean:
 run:
 	./build/$(TARGET)
 
+
 all: $(TARGET)
 
 
 
-#
-#	Parser test build
-#
+# =============================
+#	   Parser test build
+# =============================
 
 PARSER_TEST_DIR := debug/parser/
 PARSER_TEST_TARGET := $(PARSER_TEST_DIR)parser
@@ -83,3 +85,31 @@ $(PARSER_TEST_DIR)%.o: %.c
 	$(CC) $(PARSER_TEST_CFLAGS) -c $< -o $@
 
 parser-tests: $(PARSER_TEST_TARGET)
+
+
+# ===============================
+#      CODEGEN TEST RULES
+# ===============================
+
+CG_TEST_SRC_FILES := 
+CG_TEST_SRC_FILES += $(wildcard src/common/*.c)
+CG_TEST_SRC_FILES += src/parser/ast.c
+CG_TEST_SRC_FILES += src/codegen/codegen.c
+
+CG_TEST_FILES := $(wildcard tests/codegen/*.c)
+
+CG_TEST_TARGETS := $(patsubst tests/codegen/%.c, build/%, $(CG_TEST_FILES))
+
+codegen-test: $(CG_TEST_TARGETS)
+	@echo "========================"
+	@echo "Running codegen tests..."
+	@echo "========================"
+	@for test in $(CG_TEST_TARGETS); do \
+		echo "Running $$test -> $$test.code"; \
+		./$$test > $$test.code || exit 1; \
+	done
+	@printf "\nAll codegen tests done.\n\n"
+
+build/%: tests/codegen/%.c $(CG_TEST_SRC_FILES)
+	@mkdir -p build
+	$(CC) $(CFLAGS) $< $(CG_TEST_SRC_FILES) -o $@
