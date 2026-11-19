@@ -335,3 +335,38 @@ static bool is_op_char(char c){
 
     return false;
 }
+
+// Funkce na naplneni tokenu, pokud neni string nastavi se NULL
+static void populate_token(Token_t* token, TokenType_t token_type, int pos_x, int pos_y){
+    // Uvolnime posledni token_string, aby nam neplaval v pameti
+    if (token->token_string != NULL){
+        //mem_free(token->token_string);
+        token->token_length = 0;
+        token->token_string = NULL;
+    }
+
+    switch (token_type){
+        case T_STRLIT:{
+            int len = strlen(token->val.str_val);
+            token->token_length = len;
+        } break;
+        case T_ID:{
+            int len = lexer_state.cursor - lexer_state.token_start; // Odecteme od sebe adresy
+            char *str = mem_alloc(len + 1);
+            strncpy(str, lexer_state.token_start, len);
+            str[len] = '\0';
+
+            token->token_string = str;
+            token->type = find_token_type(str);
+            token->pos_x = lexer_state.start_pos_x;
+            token->pos_y = lexer_state.start_pos_y;
+            return;
+        } break;
+        default:
+            break;
+    }
+
+    token->type = token_type;
+    token->pos_x = lexer_state.start_pos_x;
+    token->pos_y = lexer_state.start_pos_y;
+}
