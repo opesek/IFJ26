@@ -57,7 +57,7 @@ static StackItem_t item_handle(void);
 static AstNode_t* new_id(Token_t* token );
 static AstNode_t* new_binary(AstNode_t* left, TokenType_t op, AstNode_t* right);
 static AstNode_t* new_unary(TokenType_t op, AstNode_t* right);
-
+static bool is_binary_op(PrecSym_t sym);
 
 
 static ExprStack_t* stack_init(void){
@@ -106,7 +106,7 @@ static void reduce_stack(ExprStack_t* stack, Token_t* token){
     while(true){
         StackItem_t item = stack_pop(stack);
         if(item.kind == ITEM_HANDLE) break;
-        if(item.kind == ITEM_TERM && item.sym == P_DOLLAR || n == 3){
+        if((item.kind == ITEM_TERM && item.sym == P_DOLLAR) || n == 3){
             error_exit(token->pos_y, token->pos_x, "invalid expression", ERR_SYNTAX);
         }
         popped[n++] = item;
@@ -242,4 +242,27 @@ static AstNode_t* new_id(Token_t* token){
         error_exit(token->pos_y, token->pos_x, "unexpected token in expression", ERR_INTERNAL);
         break;
     }
+}
+
+
+static bool is_binary_op(PrecSym_t sym){ 
+    return sym <= P_NEQ; 
+}
+
+static AstNode_t* new_binary(AstNode_t* left, TokenType_t op, AstNode_t* right){
+    AstNode_t* node = ast_new_node(AST_BIN_OP, left->x, left->y);
+
+    node->data.expr.op = op;
+    node->data.expr.left = left;
+    node->data.expr.right = right;
+    return node;
+}
+
+static AstNode_t* new_unary(TokenType_t op, AstNode_t* right){
+    AstNode_t* node = ast_new_node(AST_UN_OP, right->x, right->y);
+
+    node->data.expr.op = op;
+    node->data.expr.left = NULL;
+    node->data.expr.right = right;
+    return node;
 }
