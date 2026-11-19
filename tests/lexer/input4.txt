@@ -1,0 +1,9 @@
++ - * / < > <= >= == != ( ) : , = .
+a+b-c*d/e
+x<=y x>=y x==y x!=y x<y x>y x=y
+a===b a<==b a>==b a<=>b
+x+-1 x--1 a/-1 10/2
+f(a:Int,b:Double):Unit
+import ifj26.*
+obj.field.method(1,2)
+((a+b)*(c-d))

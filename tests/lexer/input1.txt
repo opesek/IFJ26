@@ -1,0 +1,29 @@
+"""A
+hoj s\nvete
+"""
+
+
+
+Int 1_100 + 5 * 0.5e+1 / 2.25E-2 - 7.0D
+  r1CCP
+     case
+
+// komentář
+
+!=
+
+while (
+ 
+ )
+
+"pes"
+
+
+
+
+
+
+
+
+
+-1

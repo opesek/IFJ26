@@ -1,0 +1,25 @@
+import ifj26.*
+
+// Vypocet faktorialu
+def factorial(n: Int): Int =
+  var result: Int = 1
+  var i = n
+  while i > 1 do
+    result = result * i
+    i = i - 1
+  result
+
+/* Pomocna funkce s Double a String */
+def formatScore(score: Double, bonus: Int): String =
+  val total: Double = score * 1.5e0 + bonus - 0.25D
+  if total >= 100.0 then
+    return "Vyborne\n"
+  else
+    return "Dobre\t" + toStr(total)
+
+@main
+def runApp(): Unit =
+  val n = 5
+  val f = factorial(n)
+  val msg = formatScore(50.5, f)
+  print(msg)
