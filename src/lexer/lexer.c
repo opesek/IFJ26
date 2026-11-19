@@ -109,3 +109,44 @@ static char op_chars[] = {
     ':', ',', '(', ')', '+', '-', '*', '/', '<', '>', '=', '!', //'"',
     '\0'
 };
+
+// Otevrene souboru pro lexikalni analyzu
+static FILE* open_file(char *fname) {
+    if (fname == NULL) { // TODO spis cist z stdin
+        return stdin;
+    }
+
+    FILE *file = fopen(fname, "r");
+    if (file == NULL) {
+        error_exit(-1, -1, "could not open file", ERR_INTERNAL);
+    }
+
+    return file;
+}
+
+// Precteme cely soubor do pameti
+static char *read_file(FILE *fp) {
+    if (fp == NULL) {
+        fp = stdin;
+    }
+
+    // TODO change from fseek in case they call it from stdin
+    fseek(fp, 0, SEEK_END);
+    long file_size = ftell(fp);
+    fseek(fp, 0, SEEK_SET);
+
+    char *buffer = mem_alloc(file_size + 1);
+    if (buffer == NULL) {
+        error_exit(-1, -1, "memory allocation failed", ERR_INTERNAL);
+    }
+
+    size_t bytes_read = fread(buffer, 1, file_size, fp);
+    buffer[bytes_read] = '\0';
+
+    return buffer;
+}
+
+
+static void close_file(FILE *fp){
+    fclose(fp);
+}
