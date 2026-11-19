@@ -436,3 +436,164 @@ static void scan_operator(Token_t* token){
         }
     }
 }
+
+// Pomocna funkce na postaveni cisla
+static void build_number(const char *start, const char *end, TokenType_t type, Token_t *token) {
+    size_t len = (size_t)(end - start);
+    char *clean = mem_alloc(len + 1);
+
+    // Zkopirujeme cislo bez podrtrzitek a bez 'D'
+    size_t j = 0;
+    for (const char *p = start; p < end; p++) {
+        if (*p == '_' || *p == 'd' || *p == 'D') {
+            continue;
+        }
+        clean[j++] = *p;
+    }
+    clean[j] = '\0';
+
+    if (type == T_INTLIT) {
+        token->val.int_val = strtoll(clean, NULL, 10);
+    } else {
+        token->val.double_val = strtod(clean, NULL);
+    }
+
+    mem_free(clean);
+}
+
+static void scan_digit(Token_t *token){
+    typedef enum{
+        S_ZERO, S_INT, S_INT_U, S_FRAC_START, S_FRAC, S_FRAC_U, S_EXP_START, S_EXP_SIGN, S_EXP, S_EXP_U, S_D
+    } digit_state_t;
+
+    TokenType_t token_type = T_INTLIT;
+    
+    digit_state_t d_state;
+    if (*lexer_state.cursor == '0'){
+        d_state = S_ZERO;
+    } else if (isdigit(*lexer_state.cursor)) {
+        d_state = S_INT;
+    } else if (*lexer_state.cursor == '.'){
+        token_type = T_DLIT;
+        d_state = S_FRAC_START;
+    } else{
+        error_exit(lexer_state.pos_y, lexer_state.pos_x, "invalid scan_digit symbol", ERR_INTERNAL);
+    }
+
+    // TODO zjistit jestli ma resit to ze po cisle je nejaky znak co by nedesel a jestli to ma resit parser nebo lexer
+    char *cur_token = move_cursor(lexer_state.cursor);
+    while (1){
+        switch(d_state){
+            case S_INT:{
+                if (isdigit(*cur_token)){
+                    break;
+                } else if (*cur_token == '_'){
+                    d_state = S_INT_U;
+                    break;
+                }
+            } 
+            case S_ZERO:{
+                if ((is_op_char(*cur_token) || is_whitespace(*cur_token) || is_comment(cur_token) || *cur_token == ';' || \
+                    *cur_token == '\0' || *cur_token == '\n') && *cur_token != '(' && *cur_token != ':'){ // Tyto dva operatory z is_op_char nechceme
+                    lexer_state.cursor = cur_token;
+                    build_number(lexer_state.token_start, lexer_state.cursor, token_type, token);
+                    populate_token(token, token_type, lexer_state.start_pos_x, lexer_state.start_pos_y);
+                    return;
+                } else if (*cur_token == '.'){
+                    token_type = T_DLIT;
+                    d_state = S_FRAC_START;
+                } else if (tolower(*cur_token) == 'e'){
+                    token_type = T_DLIT;
+                    d_state = S_EXP_START;
+                    break;
+                } else{
+                    error_exit(lexer_state.pos_y, lexer_state.pos_x, "only one '0' is allowed", ERR_LEXICAL);
+                }
+            }break;
+            case S_INT_U:{
+                if (!isdigit(*cur_token)){
+                    error_exit(lexer_state.pos_y, lexer_state.pos_x, "'_' has to be followed by a digit ", ERR_LEXICAL);
+                } else{
+                    d_state = S_INT;
+                }
+            } break;
+            case S_FRAC_U:
+            case S_FRAC_START:{
+                if (!isdigit(*cur_token)){
+                    error_exit(lexer_state.pos_y, lexer_state.pos_x, "'.' has to be followed by a digit ", ERR_LEXICAL);
+                } else{
+                    d_state = S_FRAC;
+                }
+            } break;
+            case S_FRAC:{
+                if ((is_op_char(*cur_token) || is_whitespace(*cur_token) || is_comment(cur_token) || *cur_token == ';' || \
+                    *cur_token == '\0' || *cur_token == '\n') && *cur_token != '(' && *cur_token != ':'){ // Tyto dva operatory z is_op_char nechceme
+                    lexer_state.cursor = cur_token;
+                    build_number(lexer_state.token_start, lexer_state.cursor, token_type, token);
+                    populate_token(token, token_type, lexer_state.start_pos_x, lexer_state.start_pos_y);
+                    return;
+                } else if (*cur_token == '_'){
+                    d_state = S_FRAC_U;
+                } else if(tolower(*cur_token) == 'e'){
+                    d_state = S_EXP_START;
+                } else if (tolower(*cur_token) == 'd'){
+                    d_state = S_D;
+                } else if (!isdigit(*cur_token)){
+                    error_exit(lexer_state.pos_y, lexer_state.pos_x, "only digit symbol is allowed ", ERR_LEXICAL);
+                }
+            } break;
+            case S_EXP_START:{
+                if (*cur_token == '+' || *cur_token == '-'){
+                    d_state = S_EXP_SIGN;
+                } else if (isdigit(*cur_token)){
+                    d_state = S_EXP;
+                    break;
+                } else{
+                    error_exit(lexer_state.pos_y, lexer_state.pos_x, "a number, '-' or '+' has to be followed by 'e'", ERR_LEXICAL);
+                }
+            }break;
+            case S_EXP_SIGN:{
+                if (!isdigit(*cur_token)){
+                    error_exit(lexer_state.pos_y, lexer_state.pos_x, "'-' or '+' has to be followed by a digit ", ERR_LEXICAL);
+                } else{
+                    d_state = S_EXP;
+                }
+            }break;
+            case S_EXP:{
+                if ((is_op_char(*cur_token) || is_whitespace(*cur_token) || is_comment(cur_token) || *cur_token == ';' || \
+                    *cur_token == '\0' || *cur_token == '\n') && *cur_token != '(' && *cur_token != ':'){ // Tyto dva operatory z is_op_char nechceme
+                    lexer_state.cursor = cur_token;
+                    build_number(lexer_state.token_start, lexer_state.cursor, token_type, token);
+                    populate_token(token, token_type, lexer_state.start_pos_x, lexer_state.start_pos_y);
+                    return;
+                } else if (*cur_token == '_'){
+                    d_state = S_EXP_U;
+                } else if (tolower(*cur_token) == 'd'){
+                    d_state = S_D;
+                } else if (!isdigit(*cur_token)){
+                    error_exit(lexer_state.pos_y, lexer_state.pos_x, "invalid symbol", ERR_LEXICAL);
+                }
+            } break;
+            case S_EXP_U:{
+                if (!isdigit(*cur_token)){
+                    error_exit(lexer_state.pos_y, lexer_state.pos_x, "'_' has to be followed by a digit ", ERR_LEXICAL);
+                } else{
+                    d_state = S_EXP;
+                }
+            }break;
+            case S_D:{
+                if ((is_op_char(*cur_token) || is_whitespace(*cur_token) || is_comment(cur_token) || *cur_token == ';' || \
+                    *cur_token == '\0' || *cur_token == '\n') && *cur_token != '(' && *cur_token != ':'){ // Tyto dva operatory z is_op_char nechceme
+                    lexer_state.cursor = cur_token;
+                    build_number(lexer_state.token_start, lexer_state.cursor, token_type, token);
+                    populate_token(token, token_type, lexer_state.start_pos_x, lexer_state.start_pos_y);
+                    return;
+                } else{
+                    error_exit(lexer_state.pos_y, lexer_state.pos_x, "'D' has to be the last character of a number'", ERR_LEXICAL);
+                }
+            }
+        }
+
+        cur_token = move_cursor(cur_token);
+    }
+}
