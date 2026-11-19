@@ -1,0 +1,10 @@
+def empty(): Unit =
+  ()
+
+val u: Unit = ()
+val n = readInt()
+if x < 5 then
+  ()
+else
+  ( )
+return ()

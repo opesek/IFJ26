@@ -7,7 +7,7 @@ CFLAGS += $(INC_FLAGS)
 TARGET := build/ifj
 
 
-.PHONY: clean all run parser-tests debug-clean
+.PHONY: clean all run parser-tests debug-clean lexer-tests
 
 #
 #	Main build
@@ -38,7 +38,7 @@ OBJ_FILES := $(patsubst %.c, build/%.o, $(SRC_FILES))
 $(TARGET): $(OBJ_FILES)
 	@mkdir -p build
 	$(CC) $(OBJ_FILES) -o $@
-
+	
 
 build/%.o: %.c
 	@mkdir -p $(dir $@)
@@ -113,3 +113,27 @@ codegen-test: $(CG_TEST_TARGETS)
 build/%: tests/codegen/%.c $(CG_TEST_SRC_FILES)
 	@mkdir -p build
 	$(CC) $(CFLAGS) $< $(CG_TEST_SRC_FILES) -o $@
+
+LEXER_TEST_DIR := debug/lexer/
+LEXER_TEST_TARGET := $(LEXER_TEST_DIR)lexer
+
+LEXER_TEST_SRC :=
+LEXER_TEST_SRC += tests/lexer/lexer-test.c
+LEXER_TEST_SRC += $(wildcard src/lexer/*.c)
+LEXER_TEST_SRC += $(wildcard src/common/*.c)
+
+LEXER_TEST_INC := -Isrc/common -Isrc/lexer
+
+LEXER_TEST_CFLAGS := -Wall -g $(LEXER_TEST_INC)
+
+LEXER_TEST_OBJ := $(patsubst %.c,$(LEXER_TEST_DIR)%.o,$(LEXER_TEST_SRC))
+
+$(LEXER_TEST_TARGET): $(LEXER_TEST_OBJ)
+	@mkdir -p $(dir $@)
+	$(CC) $(LEXER_TEST_OBJ) -o $@
+
+$(LEXER_TEST_DIR)%.o: %.c
+	@mkdir -p $(dir $@)
+	$(CC) $(LEXER_TEST_CFLAGS) -c $< -o $@
+
+lexer-tests: $(LEXER_TEST_TARGET)

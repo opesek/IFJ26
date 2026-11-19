@@ -1,0 +1,28 @@
+// uvodni radkovy komentar
+/* uvodni blokovy komentar */
+/* uvodni
+   /* vnoreny */
+   viceradkovy komentar */
+
+val a = 1 // komentar za kodem
+// prazdny komentar nize:
+//
+val b = 2 // /* neni blokovy */ "neni retezec"
+val/*sep*/c = 3/*sep*/+/*sep*/4
+def/**/foo
+var/***/d = 5
+val e /* vnejsi /* vnitrni */ vnejsi */ = 6
+val f = 7 /* vice
+radkovy komentar jako EOL */   
+if a < b then
+  // komentar v bloku
+    // komentar s jinym odsazenim
+  /* blokovy komentar
+     /* uroven 2
+        /* uroven 3 */
+     zpet 2 */
+  konec 1 */
+  val g = 8
+else
+  val h = 9
+// zaverecny komentar bez noveho radku
