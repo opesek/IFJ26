@@ -189,8 +189,10 @@ static void symtable_free(AVLNode_t* root){
     symtable_free(root->left);
     symtable_free(root->right);
 
-    mem_free(root->data.as.func.param_types);
-    mem_free(root->data.as.func.func_ast_node);
+    if (root->data.kind == SYM_FUNC){
+        mem_free(root->data.as.func.param_types);
+    } 
+    
     mem_free(root);
 }
 
@@ -205,7 +207,7 @@ ScopeStack_t* scopestack_init(void){
 }
 
 void scopestack_push(ScopeStack_t* stack){
-    if (!stack || !stack->head) return;
+    if (!stack) return;
 
     ScopeStackFrame_t* stack_frame = mem_alloc(sizeof(*stack_frame));
 
@@ -259,7 +261,7 @@ SymbolData_t* scopestack_lookup_current(ScopeStack_t* stack, const char* key){
 void scopestack_free(ScopeStack_t* stack){
     if(!stack) return;
 
-    while(!stack->head){
+    while(stack->head){
         scopestack_pop(stack);
     }
 }
