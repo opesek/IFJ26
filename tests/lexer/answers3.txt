@@ -1,0 +1,69 @@
+T_DEF
+T_DO
+T_DOUBLE
+T_ELSE
+T_IF
+T_IMPORT
+T_INT
+T_RETURN
+T_STRING
+T_THEN
+T_UNIT
+T_VAL
+T_VAR
+T_WHILE
+T_EOL
+T_BOOLEAN
+T_CASE
+T_CLASS
+T_EXTENSION
+T_FOR
+T_LIST
+T_MATCH
+T_TYPE
+T_EOL
+T_MAIN
+T_EOL
+T_ID Def
+T_ID DEF
+T_ID int
+T_ID INT
+T_ID double
+T_ID string
+T_ID unit
+T_ID If
+T_ID While
+T_ID Return
+T_ID boolean
+T_ID list
+T_ID Class
+T_ID For
+T_ID Match
+T_ID Type
+T_ID main
+T_EOL
+T_ID default
+T_ID define
+T_ID iff
+T_ID whileLoop
+T_ID returnVal
+T_ID value
+T_ID variable
+T_ID int1
+T_ID string_val
+T_ID import2
+T_ID mainFunc
+T_ID case1
+T_ID extension_x
+T_EOL
+T_ID a
+T_ID Z
+T_ID _x
+T_ID _1
+T_ID __
+T_ID _if
+T_ID _main
+T_ID my_Var_123
+T_ID foo_bar_0
+T_EOL
+T_EOF
