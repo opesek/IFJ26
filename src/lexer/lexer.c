@@ -150,3 +150,33 @@ static char *read_file(FILE *fp) {
 static void close_file(FILE *fp){
     fclose(fp);
 }
+// Pomocna funkce na nalezeni TokenType_t tokenu, mame spravne serazene token_keywords vuci TokenType_T
+static TokenType_t find_token_type(char *str){
+    for (int i = 0; token_keywords[i] != NULL; i++){
+        if (strcmp(str, token_keywords[i]) == 0){
+            return (TokenType_t)i;
+        }
+    }
+
+    return T_ID;
+    //error_exit(lexer_state.pos_y, lexer_state.pos_x, "invalid symbol", ERR_LEXICAL);
+}
+
+// Pomocna funkce na nahlednuti do dalsiho znaku
+static char *peek_cursor(char *cursor) {
+    return ++cursor;
+}
+
+
+// Pomocna funkce na pohyb kurzoru a upraveni souradnic
+static char *move_cursor(char *cursor){
+    if (*cursor == '\n') {
+        lexer_state.pos_y++;
+        lexer_state.pos_x = 0;
+        lexer_state.first_token_on_line = true;
+    } else {
+        lexer_state.pos_x++;
+    }
+
+    return ++cursor;
+}
