@@ -782,3 +782,16 @@ static void next_token(Token_t* token) {
         lexer_state.cursor = move_cursor(lexer_state.cursor);
     }
 }
+
+// Init fuknce co nam nacte soubor do pameti
+int lexer_init(char *fname){
+    FILE *fp = open_file(fname);
+    if (fp == NULL){
+        return 1;
+    }
+    lexer_state.cursor = read_file(fp);
+    lexer_state.token_start = lexer_state.cursor;
+    close_file(fp);
+
+    return 0;
+}
