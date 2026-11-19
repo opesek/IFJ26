@@ -370,3 +370,69 @@ static void populate_token(Token_t* token, TokenType_t token_type, int pos_x, in
     token->pos_x = lexer_state.start_pos_x;
     token->pos_y = lexer_state.start_pos_y;
 }
+
+// Funkce na urceni operatoru
+static void scan_operator(Token_t* token){
+    switch (*lexer_state.cursor){
+        case '=': {
+            char *next_cur = peek_cursor(lexer_state.cursor);
+            if (*next_cur == '='){
+                lexer_state.cursor = move_cursor(lexer_state.cursor);
+                populate_token(token, T_EQ, lexer_state.start_pos_x, lexer_state.start_pos_y);
+            } else {
+                populate_token(token, T_ASS, lexer_state.start_pos_x, lexer_state.start_pos_y);
+            }
+        } return;
+        case '<': {
+            char *next_cur = peek_cursor(lexer_state.cursor);
+            if (*next_cur == '='){
+                lexer_state.cursor = move_cursor(lexer_state.cursor);
+                populate_token(token, T_LE, lexer_state.start_pos_x, lexer_state.start_pos_y);
+            } else {
+                populate_token(token, T_LT, lexer_state.start_pos_x, lexer_state.start_pos_y);
+            }
+        } return;
+        case '>': {
+            char *next_cur = peek_cursor(lexer_state.cursor);
+            if (*next_cur == '='){
+                lexer_state.cursor = move_cursor(lexer_state.cursor);
+                populate_token(token, T_GE, lexer_state.start_pos_x, lexer_state.start_pos_y);
+            } else {
+                populate_token(token, T_GT, lexer_state.start_pos_x, lexer_state.start_pos_y);
+            }
+        } return;
+        case '!': {
+            char *next_cur = peek_cursor(lexer_state.cursor);
+            if (*next_cur == '='){
+                lexer_state.cursor = move_cursor(lexer_state.cursor);
+                populate_token(token, T_NEQ, lexer_state.start_pos_x, lexer_state.start_pos_y);
+            } else {
+                error_exit(lexer_state.pos_y, lexer_state.pos_x, "'!' is an invalid symbol", ERR_LEXICAL);
+            }
+        } break;
+        case '(':{
+            lexer_state.paren_depth++;
+
+            populate_token(token, T_LPAR, lexer_state.start_pos_x, lexer_state.start_pos_y);
+            return;
+        }
+        case ')':{
+            if (lexer_state.paren_depth > 0) {
+                lexer_state.paren_depth--;
+            }
+
+            populate_token(token, T_RPAR, lexer_state.start_pos_x, lexer_state.start_pos_y);
+            return;
+        }
+        default: {
+            // Toto je celkem hnusny hack, ale nenapadlo me jak jinak to vyresit
+            char next_char_temp = *(lexer_state.cursor + 1); // Ulozime si obsah 
+            *(lexer_state.cursor+1) = '\0';
+
+            populate_token(token, find_token_type(lexer_state.cursor), lexer_state.start_pos_x, lexer_state.start_pos_y);
+
+            *(lexer_state.cursor+1) = next_char_temp;
+            return;
+        }
+    }
+}
