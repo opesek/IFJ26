@@ -324,3 +324,14 @@ static char *clear_whitespaces(char *cursor){ // TODO predelat na FSM
 
     return cursor;
 }
+
+// Pomocna funkce na poznani jestli je znak stop_char
+static bool is_op_char(char c){
+    for (int i = 0; op_chars[i] != '\0'; i++){
+        if (c == op_chars[i]){
+            return true;
+        }
+    }
+
+    return false;
+}
