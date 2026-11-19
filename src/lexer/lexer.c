@@ -63,3 +63,49 @@ static lexer_state_t lexer_state = {
     .comment_depth = 0,
     .multiline_comment = false,
 };
+
+
+/*
+
+typedef enum {
+   T_DEF, T_DO, T_DOUBLE, T_ELSE, T_IF, T_IMPORT, T_INT, T_RETURN, 
+   T_STRING, T_THEN, T_UNIT, T_VAL, T_VAR, T_WHILE, 
+   T_BOOLEAN, T_CASE, T_CLASS, T_EXTENSION, T_FOR, T_LIST, T_MATCH, T_TYPE, 
+   T_MAIN,
+   T_ADD, T_SUB, T_MUL, T_DIV,
+   T_LT, T_GT, T_LE, T_GE,
+   T_EQ, T_NEQ,
+   T_LPAR, T_RPAR, T_COL, T_COMMA,
+   T_ASS,
+   
+   T_ID,
+   T_INTLIT, T_DLIT, T_STRLIT, T_ULIT,
+   T_EOL, T_EOF, T_INDENT, T_DEDENT, 
+   T_IMPORT_STR
+} TokenType_t;
+
+*/
+
+static char *token_keywords[] = {
+    "def", "do", "Double", "else", "if", "import", "Int", "return",
+    "String", "then", "Unit", "val", "var", "while",
+
+    // rozsireni
+    "Boolean", "case", "class", "extension", "for", "List", "match", "type", 
+
+    // ostatni klicove slova tokenu, odpovidajici Token_t
+    "@main",
+    "+", "-", "*", "/",
+    "<", ">", "<=", ">=",
+    "==", "!=",
+    "(", ")", ":", ",",
+    "=", ".",
+    
+    NULL
+};
+
+// Charaktery znacici dalsi token, tak se rozlomi na vlastni token
+static char op_chars[] = {
+    ':', ',', '(', ')', '+', '-', '*', '/', '<', '>', '=', '!', //'"',
+    '\0'
+};
