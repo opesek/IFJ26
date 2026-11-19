@@ -10,6 +10,7 @@
  */
 
 #include <stdlib.h> 
+#include <string.h>
 #include "expression.h"
 #include "token.h"
 #include "lexer.h"
@@ -17,31 +18,31 @@
 #include "ifj_error.h"
 #include "memory.h"
 
-
+// order of enum matters for binary op check!!
 typedef enum { P_ADD, P_SUB, P_MUL, P_DIV, P_LT, P_LE, P_GT, P_GE,
     P_EQ, P_NEQ, P_UMINUS, P_LPAR, P_RPAR, P_ID, P_DOLLAR, P_COUNT } PrecSym_t;
     
-    typedef enum { R_ERR, R_LT, R_EQ, R_GT, R_ACC } PrecRel_t;
-    
-    static const PrecRel_t prec_table[P_COUNT][P_COUNT] = {
-        [P_ADD]    = { [P_ADD] = R_GT, [P_MUL] = R_LT, [P_ID] = R_LT, [P_DOLLAR] = R_GT },
-        [P_MUL]    = { [P_ADD] = R_GT, [P_MUL] = R_GT, [P_ID] = R_LT, [P_DOLLAR] = R_GT },
-        [P_ID]     = { [P_ADD] = R_GT, [P_MUL] = R_GT, /* P_ID: err*/ [P_DOLLAR] = R_GT },
-        [P_DOLLAR] = { [P_ADD] = R_LT, [P_MUL] = R_LT, [P_ID] = R_LT, [P_DOLLAR] = R_ACC },
-    };
-    
-    typedef enum { ITEM_TERM, ITEM_NONTERM, ITEM_HANDLE } ItemKind_t;
-    
-    typedef struct StackItem {
-        ItemKind_t kind;
-        PrecSym_t  sym;
-        AstNode_t *node;
-        TokenType_t op;
-    } StackItem_t;
-    
-    // stack implemnted using dynamic array
-    typedef struct ExprStack {
-        StackItem_t* items;
+typedef enum { R_ERR, R_LT, R_EQ, R_GT, R_ACC } PrecRel_t;
+
+static const PrecRel_t prec_table[P_COUNT][P_COUNT] = {
+    [P_ADD]    = { [P_ADD] = R_GT, [P_MUL] = R_LT, [P_ID] = R_LT, [P_DOLLAR] = R_GT },
+    [P_MUL]    = { [P_ADD] = R_GT, [P_MUL] = R_GT, [P_ID] = R_LT, [P_DOLLAR] = R_GT },
+    [P_ID]     = { [P_ADD] = R_GT, [P_MUL] = R_GT, /* P_ID: err*/ [P_DOLLAR] = R_GT },
+    [P_DOLLAR] = { [P_ADD] = R_LT, [P_MUL] = R_LT, [P_ID] = R_LT, [P_DOLLAR] = R_ACC },
+};
+
+typedef enum { ITEM_TERM, ITEM_NONTERM, ITEM_HANDLE } ItemKind_t;
+
+typedef struct StackItem {
+    ItemKind_t kind;
+    PrecSym_t  sym;
+    AstNode_t *node;
+    TokenType_t op;
+} StackItem_t;
+
+// stack implemnted using dynamic array
+typedef struct ExprStack {
+    StackItem_t* items;
     size_t top;
     size_t cap;
 } ExprStack_t;
@@ -96,9 +97,11 @@ static StackItem_t stack_pop(ExprStack_t* stack){
 static void stack_insert_marker(ExprStack_t* stack, size_t idx){
     stack_push(stack, item_handle()); // insert dummy item to make space for marker
 
+    // shift all items to the right
     for(size_t i = stack->top - 1; i > idx + 1; i--)
         stack->items[i] = stack->items[i - 1];
 
+    // insesrt marker
     stack->items[idx + 1] = item_handle();
 
 }
@@ -151,16 +154,33 @@ AstNode_t* parse_expression(Token_t* cur_token){
         switch (prec_table[stack->items[top].sym][in]) {
         case R_LT:
             stack_insert_marker(stack, top);
-            // TODO: push input
+            
+            if(in == P_ID)
+                leaf = new_id(cur_token);
+            
+            stack_push(stack, item_term(in, cur_token->type, leaf));
+            get_token(cur_token);
             break;
         case R_EQ:
-            // TODO: push input, get_token
+            if(in == P_ID)
+                leaf = new_id(cur_token);
+            
+            stack_push(stack, item_term(in, cur_token->type, leaf));
+            get_token(cur_token);
             break;
         case R_GT:
-            // TODO: pop until ITEM_HANDLE, push ITEM_NONTERM, push rest in reverse order
+            reduce_stack(stack, cur_token);
             break;
-        case R_ACC:
-            return stack->items[top - 1].node;
+        case R_ACC:{
+            StackItem_t result = stack->items[stack->top - 1];
+
+            if (result.kind != ITEM_NONTERM)
+                error_exit(cur_token->pos_y, cur_token->pos_x, "expected expression", ERR_SYNTAX);
+
+            mem_free(stack->items);
+            mem_free(stack);
+            return result.node;
+        }
 
         default: 
             error_exit(cur_token->pos_y, cur_token->pos_x, "empty precedence table cell", ERR_SYNTAX); 
