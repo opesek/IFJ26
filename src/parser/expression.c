@@ -47,9 +47,11 @@ typedef struct ExprStack {
 } ExprStack_t;
 
 static ExprStack_t* stack_init(void){
-    ExprStack_t* stack = mem_alloc(2 * sizeof(StackItem_t));
+    ExprStack_t* stack = mem_alloc(sizeof(*stack));
     stack->top = 0;
     stack->cap = 2;
+    stack->items = mem_alloc(stack->cap * sizeof(StackItem_t));
+
     return stack;
 }
 
@@ -60,22 +62,97 @@ static void stack_push(ExprStack_t* stack, StackItem_t item){
     
     if(stack->top == stack->cap){
         stack->cap *= 2;
-        stack = mem_realloc(stack, stack->cap * sizeof(StackItem_t));
+        stack->items = mem_realloc(stack->items, stack->cap * sizeof(StackItem_t));
     }
     
-    stack->items[stack->top - 1] = item;
+    stack->items[stack->top++] = item;
 } 
 
 static StackItem_t stack_pop(ExprStack_t* stack){
-    if(!stack || stack->top == 0) return;
+    if(stack->top == 0)
+        error_exit(-1, -1, "pop from empty expression stack", ERR_INTERNAL);
 
     if(stack->top*4 < stack->cap){
         stack->cap /= 2;
-        stack = mem_realloc(stack, stack->cap * sizeof(StackItem_t));
+        stack->items = mem_realloc(stack->items, stack->cap * sizeof(StackItem_t));
     }
 
-    stack->top--;
+    return stack->items[--stack->top];
 }
 
+static void stack_insert_marker(ExprStack_t* stack, size_t idx){
+    stack_push(stack, item_handle()); // insert dummy item to make space for marker
 
+    for(size_t i = stack->top - 1; i > idx; i--){
+        stack->items[i + 1] = stack->items[i];
+    }
+    stack->items[idx + 1] = item_handle();
 
+}
+
+static size_t get_top_terminal(ExprStack_t* stack){
+    if(!stack) return;
+
+    for(size_t i = stack->top; i > 0; i--){
+        if(stack->items[i].kind == ITEM_TERM)
+            return i;
+    }
+    error_exit(-1, -1, "no terminal on expression stack", ERR_INTERNAL);
+}
+
+static PrecSym_t token_to_index(Token_t* token){
+    if(!token) return;
+
+    switch (token->type){
+    case T_ADD: return P_ADD;
+    case T_SUB: return P_SUB;
+    case T_MUL: return P_MUL;
+    case T_DIV: return P_DIV;
+    case T_ID: case T_INTLIT: case T_DLIT:
+    case T_STRLIT:
+        return P_ID;
+
+    default:
+        return P_DOLLAR;
+    }
+}
+
+static StackItem_t item_term(PrecSym_t sym, TokenType_t op, AstNode_t *leaf) {
+    return (StackItem_t){ .kind = ITEM_TERM, .sym = sym, .op = op, .node = leaf };
+}
+static StackItem_t item_nonterm(AstNode_t *node) {
+    return (StackItem_t){ .kind = ITEM_NONTERM, .node = node };
+}
+static StackItem_t item_handle(void) {
+    return (StackItem_t){ .kind = ITEM_HANDLE };
+}
+
+AstNode_t* parse_expression(Token_t* cur_token){
+    
+    ExprStack_t* stack = stack_init();
+    stack_push(stack, item_term(P_DOLLAR, T_EOF, NULL));
+
+    while(true){
+        size_t top = get_top_terminal(stack);
+        size_t in = token_to_index(cur_token);
+
+        switch (prec_table[top][in]) {
+        case R_LT:
+            stack_insert_marker(stack, top);
+            // TODO: push input
+            break;
+        case R_EQ:
+            // TODO: push input, get_token
+            break;
+        case R_GT:
+            // TODO: pop until ITEM_HANDLE, push ITEM_NONTERM, push rest in reverse order
+            break;
+        case R_ACC:
+            return stack->items[top - 1].node;
+
+        default: 
+            error_exit(cur_token->pos_y, cur_token->pos_x, "empty precedence table cell", ERR_SYNTAX); 
+            break;
+        }
+    }
+}
