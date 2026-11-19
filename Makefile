@@ -4,7 +4,7 @@ INC_FLAGS := -Isrc/common -Isrc/lexer -Isrc/parser
 
 CFLAGS += $(INC_FLAGS)
 
-TARGET := build/ifj
+TARGET := ifj
 
 
 .PHONY: clean all run parser-tests debug-clean lexer-tests
@@ -25,9 +25,10 @@ SRC_FILES += $(wildcard src/symtable/*.c)
 
 # odkomentuje nebo pridejte exclude soubor jestli chcete kompilovat bez neceho
 EXCLUDE_SRC :=
-#EXCLUDE_SRC += src/parser/expression.c
+#EXCLUDE_SRC += src/expression.c
 
 SRC_FILES := $(filter-out $(EXCLUDE_SRC), $(SRC_FILES))
+LIB_SRC_FILES := $(filter-out src/main.c, $(SRC_FILES))
 
 OBJ_FILES := $(patsubst %.c, build/%.o, $(SRC_FILES))
 
@@ -42,7 +43,7 @@ build/%.o: %.c
 	$(CC) $(CFLAGS) -c $< -o $@
 
 clean:
-	-rm -rf build/
+	-rm -rf build/ $(TARGET)
 
 debug-clean:
 	-rm -rf debug/
