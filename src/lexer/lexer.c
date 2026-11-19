@@ -783,6 +783,18 @@ static void next_token(Token_t* token) {
     }
 }
 
+void get_token(Token_t *token){
+    next_token(token);
+}
+
+void peek_token(Token_t *token){
+    lexer_state_t state_cpy = lexer_state;
+
+    next_token(token);
+
+    lexer_state = state_cpy;
+}
+
 // Init fuknce co nam nacte soubor do pameti
 int lexer_init(char *fname){
     FILE *fp = open_file(fname);
