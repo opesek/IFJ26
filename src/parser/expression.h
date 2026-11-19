@@ -12,6 +12,7 @@
 #ifndef EXPRESSION_H_
 #define EXPRESSION_H_
 
+#include "token.h"
 #include "ast.h"
 
 /// @brief Parses an expression
