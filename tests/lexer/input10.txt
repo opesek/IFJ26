@@ -1,0 +1,8 @@
+
+   
+// jen komentar
+/* blokovy komentar */
+/* vice
+   /* vnoreny */
+   radkovy */
+  // odsazeny komentar
