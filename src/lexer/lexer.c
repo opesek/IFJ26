@@ -180,3 +180,147 @@ static char *move_cursor(char *cursor){
 
     return ++cursor;
 }
+
+// Pomocna funkce co preskoci vsechny znaky ktere se maji preskocit, popripade se vrati zpatky o jeden znak pokud je to potreba
+static bool is_whitespace(char c) {
+    if (lexer_state.paren_depth > 0)
+        return (c == ' ' || c == '\t' || c == '\r' || c == '\n');
+
+    if (lexer_state.first_token_on_line)
+        return (c == ' ' || c == '\r' || c == '\n'); // TODO muze tam byt \r ?
+
+    return (c == ' ' || c == '\t' || c == '\r');
+}
+
+// Pomocna funkce na zjisteni komentaru, 0- neni, 1-jednoradkovy, 2-viceradkovy
+static int is_comment(char *cursor){
+    if (*cursor == '/' && *(cursor+1) == '/'){
+        return ONE_LINE_COMMENT;
+    }
+    if (*cursor == '/' && *(cursor+1) == '*'){
+        return MULTI_LINE_COMMENT;
+    }
+    return NO_COMMENT;
+}
+
+// Preskoceni vsech bilych znaku a komentaru pokud nasleduji za bilymi znaky
+static char *clear_whitespaces(char *cursor){ // TODO predelat na FSM
+    typedef enum{
+        S_WHITE, S_ONE_COMMENT, S_MULTI_COMMENT
+    } white_space_t;
+
+    white_space_t state = S_WHITE;
+
+    if (is_comment(cursor) == ONE_LINE_COMMENT){
+        state = S_ONE_COMMENT;
+    } else if (is_comment(cursor) == MULTI_LINE_COMMENT){
+        state = S_MULTI_COMMENT;
+        cursor = move_cursor(cursor);
+    }
+
+    bool do_eol = false;
+    int spaces = 0;
+    while (1){
+        if (*cursor == '\n'){
+            spaces = 0; 
+        }
+        switch (state){
+            case S_WHITE:{
+                if (is_whitespace(*cursor)){
+                    if (lexer_state.first_token_on_line && *cursor != '\n')
+                        spaces++;
+                    break;
+                } else if (is_comment(cursor) == ONE_LINE_COMMENT){
+                    spaces = 0;
+                    state = S_ONE_COMMENT;
+                } else if (is_comment(cursor) == MULTI_LINE_COMMENT){
+                    state = S_MULTI_COMMENT;
+                } else if (lexer_state.first_token_on_line){
+                    // Jestli jsme se zastavili na tabulatoru je to chyba
+                    if (*cursor == '\t'){
+                        error_exit(lexer_state.pos_y, lexer_state.pos_x, "tabulator can't be used as an indent", ERR_LEXICAL);
+                    }
+
+                    // Pokud jsme v zavorkach, musime mit vic mezer na zacatku
+                    if (lexer_state.paren_depth > 0){
+                        if (spaces <= lexer_state.logical_line_indent){
+                            error_exit(lexer_state.pos_y, lexer_state.pos_x, "not enough spaces, minimum is the indent of last logical line", ERR_LEXICAL);
+                        }
+                        return cursor;
+                    } else if (lexer_state.paren_depth == 0){
+                        lexer_state.logical_line_indent = spaces;
+                    }
+
+                    lexer_state.first_token_on_line = false;
+
+                    if (spaces > lexer_state.indent_stack[lexer_state.indent_top]){
+                        lexer_state.indent_stack[++lexer_state.indent_top] = spaces;
+                        lexer_state.pending_indent = true;
+                        return cursor;
+                    } else if (spaces < lexer_state.indent_stack[lexer_state.indent_top]){
+                        while (1){
+                            if (lexer_state.indent_stack[lexer_state.indent_top] == spaces){
+                                return cursor;
+                            }
+                            if (lexer_state.indent_top == 0){
+                                error_exit(lexer_state.pos_y, lexer_state.pos_x, "wrong identation", ERR_LEXICAL);
+                            }
+                            lexer_state.indent_top--;
+                            lexer_state.pending_dedents++;
+                        }
+                    }
+
+                    return cursor;
+                }  else{
+                    return cursor;
+                }
+            } break;
+            case S_ONE_COMMENT:{
+                if (*cursor != '\n' && *cursor != '\0'){
+                    cursor = move_cursor(cursor);
+                    continue;
+                }else {
+                    state = S_WHITE;
+                    continue;
+                }
+            } break;
+            case S_MULTI_COMMENT: {
+                int depth = 1;
+
+                while (depth > 0) {
+                    if (*cursor == '\n'){
+                        spaces = 0; 
+                        lexer_state.multiline_comment = true;
+                        if (!lexer_state.first_token_on_line){
+                            do_eol = true;
+                        }
+                    }
+                    if (*cursor == '\0') {
+                        error_exit(lexer_state.pos_y, lexer_state.pos_x, "comment not ended", ERR_LEXICAL);
+                    }
+
+                    if (cursor[0] == '/' && cursor[1] == '*') {
+                        depth++;
+                        cursor = move_cursor(cursor); // preskocime oba dva znaky
+                        cursor = move_cursor(cursor);
+                    } else if (cursor[0] == '*' && cursor[1] == '/') {
+                        depth--;
+                        cursor = move_cursor(cursor);
+                        cursor = move_cursor(cursor);
+                    } else {
+                        cursor = move_cursor(cursor);
+                    }
+                }
+
+                state = S_WHITE;
+                if (do_eol)
+                    lexer_state.first_token_on_line = false;
+                continue;
+            } break;
+        }
+
+        cursor = move_cursor(cursor);
+    }
+
+    return cursor;
+}
