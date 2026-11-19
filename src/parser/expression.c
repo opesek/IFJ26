@@ -19,32 +19,45 @@
 
 
 typedef enum { P_ADD, P_SUB, P_MUL, P_DIV, P_LT, P_LE, P_GT, P_GE,
-               P_EQ, P_NEQ, P_UMINUS, P_LPAR, P_RPAR, P_ID, P_DOLLAR, P_COUNT } PrecSym_t;
-
-typedef enum { R_ERR, R_LT, R_EQ, R_GT, R_ACC } PrecRel_t;
-
-static const PrecRel_t prec_table[P_COUNT][P_COUNT] = {
-    [P_ADD]    = { [P_ADD] = R_GT, [P_MUL] = R_LT, [P_ID] = R_LT, [P_DOLLAR] = R_GT },
-    [P_MUL]    = { [P_ADD] = R_GT, [P_MUL] = R_GT, [P_ID] = R_LT, [P_DOLLAR] = R_GT },
-    [P_ID]     = { [P_ADD] = R_GT, [P_MUL] = R_GT, /* P_ID: err*/ [P_DOLLAR] = R_GT },
-    [P_DOLLAR] = { [P_ADD] = R_LT, [P_MUL] = R_LT, [P_ID] = R_LT, [P_DOLLAR] = R_ACC },
-};
-
-typedef enum { ITEM_TERM, ITEM_NONTERM, ITEM_HANDLE } ItemKind_t;
-
-typedef struct StackItem {
-    ItemKind_t kind;
-    PrecSym_t  sym;
-    AstNode_t *node;
-    TokenType_t op;
-} StackItem_t;
-
-// stack implemnted using dynamic array
-typedef struct ExprStack {
-    StackItem_t* items;
+    P_EQ, P_NEQ, P_UMINUS, P_LPAR, P_RPAR, P_ID, P_DOLLAR, P_COUNT } PrecSym_t;
+    
+    typedef enum { R_ERR, R_LT, R_EQ, R_GT, R_ACC } PrecRel_t;
+    
+    static const PrecRel_t prec_table[P_COUNT][P_COUNT] = {
+        [P_ADD]    = { [P_ADD] = R_GT, [P_MUL] = R_LT, [P_ID] = R_LT, [P_DOLLAR] = R_GT },
+        [P_MUL]    = { [P_ADD] = R_GT, [P_MUL] = R_GT, [P_ID] = R_LT, [P_DOLLAR] = R_GT },
+        [P_ID]     = { [P_ADD] = R_GT, [P_MUL] = R_GT, /* P_ID: err*/ [P_DOLLAR] = R_GT },
+        [P_DOLLAR] = { [P_ADD] = R_LT, [P_MUL] = R_LT, [P_ID] = R_LT, [P_DOLLAR] = R_ACC },
+    };
+    
+    typedef enum { ITEM_TERM, ITEM_NONTERM, ITEM_HANDLE } ItemKind_t;
+    
+    typedef struct StackItem {
+        ItemKind_t kind;
+        PrecSym_t  sym;
+        AstNode_t *node;
+        TokenType_t op;
+    } StackItem_t;
+    
+    // stack implemnted using dynamic array
+    typedef struct ExprStack {
+        StackItem_t* items;
     size_t top;
     size_t cap;
 } ExprStack_t;
+
+
+// --------- Forward Declarations ------------
+
+static StackItem_t item_term(PrecSym_t sym, TokenType_t op, AstNode_t *leaf);
+static StackItem_t item_nonterm(AstNode_t *node);
+static StackItem_t item_handle(void);
+
+static AstNode_t* new_id(Token_t* token );
+static AstNode_t* new_binary(AstNode_t* left, TokenType_t op, AstNode_t* right);
+static AstNode_t* new_unary(TokenType_t op, AstNode_t* right);
+
+
 
 static ExprStack_t* stack_init(void){
     ExprStack_t* stack = mem_alloc(sizeof(*stack));
@@ -83,20 +96,18 @@ static StackItem_t stack_pop(ExprStack_t* stack){
 static void stack_insert_marker(ExprStack_t* stack, size_t idx){
     stack_push(stack, item_handle()); // insert dummy item to make space for marker
 
-    for(size_t i = stack->top - 1; i > idx; i--){
-        stack->items[i + 1] = stack->items[i];
-    }
+    for(size_t i = stack->top - 1; i > idx + 1; i--)
+        stack->items[i] = stack->items[i - 1];
+
     stack->items[idx + 1] = item_handle();
 
 }
 
 static size_t get_top_terminal(ExprStack_t* stack){
-    if(!stack) return;
 
-    for(size_t i = stack->top; i > 0; i--){
-        if(stack->items[i].kind == ITEM_TERM)
-            return i;
-    }
+    for(size_t i = stack->top; i-- > 0;)
+        if(stack->items[i].kind == ITEM_TERM) return i;
+    
     error_exit(-1, -1, "no terminal on expression stack", ERR_INTERNAL);
 }
 
@@ -134,9 +145,10 @@ AstNode_t* parse_expression(Token_t* cur_token){
 
     while(true){
         size_t top = get_top_terminal(stack);
-        size_t in = token_to_index(cur_token);
+        PrecSym_t in = token_to_index(cur_token);
+        AstNode_t* leaf = NULL;
 
-        switch (prec_table[top][in]) {
+        switch (prec_table[stack->items[top].sym][in]) {
         case R_LT:
             stack_insert_marker(stack, top);
             // TODO: push input
@@ -154,5 +166,38 @@ AstNode_t* parse_expression(Token_t* cur_token){
             error_exit(cur_token->pos_y, cur_token->pos_x, "empty precedence table cell", ERR_SYNTAX); 
             break;
         }
+    }
+}
+
+static AstNode_t* new_id(Token_t* token){
+    AstNode_t* node = NULL;
+
+    switch (token->type){
+    case T_DLIT:
+        node = ast_new_node(AST_LIT_DOUBLE, token->pos_x, token->pos_y);
+        node->type = DT_DOUBLE;
+        node->data.literal.double_val = token->val.double_val;
+        return node;
+    case T_INTLIT:
+        node = ast_new_node(AST_LIT_INT, token->pos_x, token->pos_y);
+        node->type = DT_INT;
+        node->data.literal.int_val = token->val.int_val;
+        return node;
+    case T_STRLIT:
+        node = ast_new_node(AST_LIT_STRING, token->pos_x, token->pos_y);
+        node->type = DT_STRING;
+        node->data.literal.str_val = token->val.str_val;
+        return node;
+    case T_ID:{
+        node = ast_new_node(AST_VAR_REF, token->pos_x, token->pos_y);
+        char *name = mem_alloc(strlen(token->token_string) + 1);
+        strcpy(name, token->token_string);
+        node->data.var_reference.name = name;
+        return node;
+    }
+
+    default:
+        error_exit(token->pos_y, token->pos_x, "unexpected token in expression", ERR_INTERNAL);
+        break;
     }
 }
