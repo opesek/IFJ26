@@ -24,12 +24,39 @@ typedef enum { P_ADD, P_SUB, P_MUL, P_DIV, P_LT, P_LE, P_GT, P_GE,
     
 typedef enum { R_ERR, R_LT, R_EQ, R_GT, R_ACC } PrecRel_t;
 
+
+/**
+ * AI-generated (Claude Opus 5.5). Prompt: "Im writing a expression parser. Can you finish this table with all operators
+ * mentioned in PrecSym_t enum and format it to a readable form? I will explain priorities below:
+ * 
+ * Priorities from the specs (highest first):
+ * (unary -, +), (*, /), (+, -), (<, <=, >, >=), (==, !=)
+ * 
+ * context: [prec_table with only ADD,MUL,ID,DOLLAR filled in], [PrecSym_t enum]"
+ */
+
+// Priorities (spec 3): unary -,+ (right) > *,/ (left) > +,- (left) > <,<=,>,>= (none) > ==,!= (none)
+// Rows = top terminal on stack, columns = input symbol, R_ERR = syntax error
+#define E_ R_ERR
 static const PrecRel_t prec_table[P_COUNT][P_COUNT] = {
-    [P_ADD]    = { [P_ADD] = R_GT, [P_MUL] = R_LT, [P_ID] = R_LT, [P_DOLLAR] = R_GT },
-    [P_MUL]    = { [P_ADD] = R_GT, [P_MUL] = R_GT, [P_ID] = R_LT, [P_DOLLAR] = R_GT },
-    [P_ID]     = { [P_ADD] = R_GT, [P_MUL] = R_GT, /* P_ID: err*/ [P_DOLLAR] = R_GT },
-    [P_DOLLAR] = { [P_ADD] = R_LT, [P_MUL] = R_LT, [P_ID] = R_LT, [P_DOLLAR] = R_ACC },
+    //            +     -     *     /     <     <=    >     >=    ==    !=    u-    (     )     i     $
+    [P_ADD]    = {R_GT, R_GT, R_LT, R_LT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_SUB]    = {R_GT, R_GT, R_LT, R_LT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_MUL]    = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_DIV]    = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_LT]     = {R_LT, R_LT, R_LT, R_LT, E_,   E_,   E_,   E_,   R_GT, R_GT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_LE]     = {R_LT, R_LT, R_LT, R_LT, E_,   E_,   E_,   E_,   R_GT, R_GT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_GT]     = {R_LT, R_LT, R_LT, R_LT, E_,   E_,   E_,   E_,   R_GT, R_GT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_GE]     = {R_LT, R_LT, R_LT, R_LT, E_,   E_,   E_,   E_,   R_GT, R_GT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_EQ]     = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, E_,   E_,   R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_NEQ]    = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, E_,   E_,   R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_UMINUS] = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_LPAR]   = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_EQ, R_LT, E_  },
+    [P_RPAR]   = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, E_,   E_,   R_GT, E_,   R_GT},
+    [P_ID]     = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, E_,   E_,   R_GT, E_,   R_GT},
+    [P_DOLLAR] = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, E_,   R_LT, R_ACC},
 };
+#undef E_
 
 typedef enum { ITEM_TERM, ITEM_NONTERM, ITEM_HANDLE } ItemKind_t;
 
@@ -94,7 +121,7 @@ static void stack_insert_marker(ExprStack_t* stack, size_t idx){
     for(size_t i = stack->top - 1; i > idx + 1; i--)
         stack->items[i] = stack->items[i - 1];
 
-    // insesrt marker
+    // insert marker
     stack->items[idx + 1] = item_handle();
 
 }
@@ -118,10 +145,28 @@ static void reduce_stack(ExprStack_t* stack, Token_t* token){
         return;
     }
 
+    // E -> -E
+    if (n == 2 && popped[1].kind == ITEM_TERM && popped[1].sym == P_UMINUS
+               && popped[0].kind == ITEM_NONTERM) {
+        if (popped[1].op == T_ADD)
+            stack_push(stack, item_nonterm(popped[0].node));
+        else
+            stack_push(stack, item_nonterm(new_unary(popped[1].op, popped[0].node)));
+        return;
+    }
+
     // E -> E op E
     if (n == 3 && popped[2].kind == ITEM_NONTERM && popped[1].kind == ITEM_TERM
                && popped[0].kind == ITEM_NONTERM && is_binary_op(popped[1].sym)) {
         stack_push(stack, item_nonterm(new_binary(popped[2].node, popped[1].op, popped[0].node)));
+        return;
+    }
+
+    // E -> (E)
+    if (n == 3 && popped[2].kind == ITEM_TERM && popped[2].sym == P_LPAR
+               && popped[1].kind == ITEM_NONTERM
+               && popped[0].kind == ITEM_TERM && popped[0].sym == P_RPAR) {
+        stack_push(stack, item_nonterm(popped[1].node));
         return;
     }
 
@@ -144,6 +189,14 @@ static PrecSym_t token_to_index(Token_t* token){
     case T_SUB: return P_SUB;
     case T_MUL: return P_MUL;
     case T_DIV: return P_DIV;
+    case T_LT:  return P_LT;
+    case T_LE:  return P_LE;
+    case T_GT:  return P_GT;
+    case T_GE:  return P_GE;
+    case T_EQ:  return P_EQ;
+    case T_NEQ: return P_NEQ;
+    case T_LPAR: return P_LPAR;
+    case T_RPAR: return P_RPAR;
     case T_ID: case T_INTLIT: case T_DLIT:
     case T_STRLIT:
         return P_ID;
@@ -163,30 +216,47 @@ static StackItem_t item_handle(void) {
     return (StackItem_t){ .kind = ITEM_HANDLE };
 }
 
+
 AstNode_t* parse_expression(Token_t* cur_token){
     
     ExprStack_t* stack = stack_init();
     stack_push(stack, item_term(P_DOLLAR, T_EOF, NULL));
+    size_t paren_depth = 0; // unmatched '(' inside this expression
 
     while(true){
         size_t top = get_top_terminal(stack);
         PrecSym_t in = token_to_index(cur_token);
         AstNode_t* leaf = NULL;
 
+        // '+'/'-' is unary unless it is located right after an operand
+        StackItem_t* last = &stack->items[stack->top - 1];
+        bool after_operand = last->kind == ITEM_NONTERM || (last->kind == ITEM_TERM && (last->sym == P_ID || last->sym == P_RPAR));
+
+        if ((in == P_ADD || in == P_SUB) && !after_operand)
+            in = P_UMINUS;
+
+        // ')' without a matching '(' -> end of expression
+        if (in == P_RPAR && paren_depth == 0)
+            in = P_DOLLAR;
+
         switch (prec_table[stack->items[top].sym][in]) {
         case R_LT:
             stack_insert_marker(stack, top);
-            
+
             if(in == P_ID)
                 leaf = new_id(cur_token);
-            
+            if(in == P_LPAR)
+                paren_depth++;
+
             stack_push(stack, item_term(in, cur_token->type, leaf));
             get_token(cur_token);
             break;
         case R_EQ:
             if(in == P_ID)
                 leaf = new_id(cur_token);
-            
+            if(in == P_RPAR)
+                paren_depth--;
+
             stack_push(stack, item_term(in, cur_token->type, leaf));
             get_token(cur_token);
             break;
