@@ -25,3 +25,41 @@
 #define NO_COMMENT 0
 #define ONE_LINE_COMMENT 1
 #define MULTI_LINE_COMMENT 2
+
+typedef struct{
+    char *cursor; // Cursor ukazuje na aktivni adresu v pameti (nacetli jsme si soubor do pameti)
+    int pos_y; // souradnice kurzoru
+    int pos_x;
+
+    char *token_start; // Jak budeme stavet token tak to pujde od token_start po cursor
+    int start_pos_y; // Souradnice zacatku tokenu
+    int start_pos_x; 
+
+    int indent_stack[MAX_INDENT_DEPTH]; // zasobnik odsazeni
+    int indent_top;                     // index vrcholu zasobniku
+    int pending_dedents;                // kolik T_DEDENT jeste musime vratit
+    bool pending_indent;
+    int logical_line_indent;
+    bool first_token_on_line;  // Na zjisteni jestli je to prvni token na radku nebo ne
+
+    int paren_depth; // pocet vnorenych zavorek
+
+    int comment_depth; // pocet vnorenych komentaru
+
+    bool multiline_comment; // pokud je komentar na vice radku tak za nim nic nesmi byt
+} lexer_state_t;
+
+static lexer_state_t lexer_state = {
+    .cursor = NULL,
+    .pos_y = 1,
+    .pos_x = 0,
+    .indent_stack = {0},
+    .indent_top = 0,
+    .pending_dedents = 0,
+    .pending_indent = false,
+    .logical_line_indent = 0,
+    .first_token_on_line = true,
+    .paren_depth = 0,
+    .comment_depth = 0,
+    .multiline_comment = false,
+};
