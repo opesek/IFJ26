@@ -63,17 +63,22 @@ static void check_and_consume(TokenType_t token_type, parser_context_t *ctx, cha
    if (ctx->token.type == token_type){
       return;
    } else{
-      error_exit(ctx->token.pos_x, ctx->token.pos_y, msg, ERR_SYNTAX);
+      error_exit(ctx->token.pos_y, ctx->token.pos_x, msg, ERR_SYNTAX);
    }
 }
 
 // Wrapper na parse_expression funkci at nemusi porad volat get_token a ukonci program pokud nenacte zadny expression
 static AstNode_t* parse_expression_wrap(parser_context_t *ctx){
    // Funkce parse_expression ocekava jako prvni token uz s expression ne IF token
+   TokenType_t first_token = ctx->token.type;
    get_token(&ctx->token);
+   TokenType_t second_token = ctx->token.type;
    AstNode_t  *expr_node =  parse_expression(&ctx->token);
+   TokenType_t third_token = ctx->token.type;
    if (!expr_node){
-      // TODO error exit
+      if (second_token == T_LPAR && third_token == T_RPAR){
+
+      }
    }
    return expr_node;
 }
@@ -114,7 +119,7 @@ static AstNode_t* parse_var_declaration(parser_context_t *ctx){
             decl_node->data.decl.decl_type = DT_BOOL;
             break;
          default:
-            error_exit(ctx->token.pos_x, ctx->token.pos_y, "expected type after ':'", ERR_SYNTAX);
+            error_exit(ctx->token.pos_y, ctx->token.pos_x, "expected type after ':'", ERR_SYNTAX);
             break;
       }
    } else{
@@ -126,7 +131,7 @@ static AstNode_t* parse_var_declaration(parser_context_t *ctx){
    decl_node->data.decl.init_expr = parse_expression_wrap(ctx);
 
    if (ctx->token.type != T_EOL){
-      error_exit(ctx->token.pos_x, ctx->token.pos_y, "expected end of line", ERR_SYNTAX);
+      error_exit(ctx->token.pos_y, ctx->token.pos_x, "expected end of line", ERR_SYNTAX);
    }
 
    return decl_node;
@@ -142,7 +147,7 @@ static AstNode_t* parse_if_statement(parser_context_t *ctx){
 
    // Expression konci s tim ze nacte token "then", mi si ho jenom zkontrolujeme
    if (ctx->token.type != T_THEN){
-      error_exit(ctx->token.pos_x, ctx->token.pos_y, "expected 'then'", ERR_SYNTAX);
+      error_exit(ctx->token.pos_y, ctx->token.pos_x, "expected 'then'", ERR_SYNTAX);
    }
 
    check_and_consume(T_EOL, ctx, "expected end of line");
@@ -181,7 +186,7 @@ static AstNode_t* parse_while(parser_context_t *ctx){
 
    // Expression konci s tim ze nacte token "do", mi si ho jenom zkontrolujeme
    if (ctx->token.type != T_DO){
-      error_exit(ctx->token.pos_x, ctx->token.pos_y, "expected 'do'", ERR_SYNTAX);
+      error_exit(ctx->token.pos_y, ctx->token.pos_x, "expected 'do'", ERR_SYNTAX);
    }
 
    check_and_consume(T_EOL, ctx, "expected end of line");
@@ -216,7 +221,7 @@ static AstNode_t *parse_assignment(parser_context_t *ctx){
 
    // Expression vraci uz nacteny token
    if (ctx->token.type != T_EOL){
-      error_exit(ctx->token.pos_x, ctx->token.pos_y, "expected end of line", ERR_SYNTAX);
+      error_exit(ctx->token.pos_y, ctx->token.pos_x, "expected end of line", ERR_SYNTAX);
    }
 
    return asgmt_node;
@@ -248,7 +253,7 @@ static void parse_func_call_args(AstNodeList_t **args_out, parser_context_t *ctx
          check_and_consume(T_RPAR, ctx, "expected ')' after function arguments");
          break;
       } else if (ctx->token.type != T_COMMA){
-         error_exit(ctx->token.pos_x, ctx->token.pos_y, "expected ',' or ')' after function argument", ERR_SYNTAX);
+         error_exit(ctx->token.pos_y, ctx->token.pos_x, "expected ',' or ')' after function argument", ERR_SYNTAX);
       }
    }
 }
@@ -283,17 +288,22 @@ static AstNode_t *parse_return(parser_context_t *ctx){
 
    // Expression vraci uz nacteny token
    if (ctx->token.type != T_EOL){
-      error_exit(ctx->token.pos_x, ctx->token.pos_y, "expected end of line", ERR_SYNTAX);
+      error_exit(ctx->token.pos_y, ctx->token.pos_x, "expected end of line", ERR_SYNTAX);
    }
 
    return ret_node;
 }
 
 static AstNode_t *parse_standalone_expression(parser_context_t *ctx){
+   TokenType_t old_type = ctx->token.type;
    AstNode_t *expr_node = parse_expression(&ctx->token);
 
+   if (expr_node == NULL && old_type == T_LPAR && ctx->token.type == T_RPAR){
+      expr_node = ast_new_node(T_ULIT, ctx->token.pos_x, ctx->token.pos_y);
+   }
+
    if (ctx->token.type != T_EOL){
-      error_exit(ctx->token.pos_x, ctx->token.pos_y, "expected end of line", ERR_SYNTAX);
+      error_exit(ctx->token.pos_y, ctx->token.pos_x, "expected end of line", ERR_SYNTAX);
    }
 
    return expr_node;
@@ -360,7 +370,7 @@ static AstNode_t* parse_block(parser_context_t *ctx){
          } break;
          
          default :{
-            error_exit(ctx->token.pos_x, ctx->token.pos_y, "unknown token", ERR_SYNTAX);
+            error_exit(ctx->token.pos_y, ctx->token.pos_x, "unknown token", ERR_SYNTAX);
          } break;
       }
 
@@ -409,7 +419,7 @@ static void parse_func_args(AstNodeList_t **args_out, parser_context_t *ctx){
             var->data.decl.decl_type = DT_BOOL;
             break;
          default:
-            error_exit(ctx->token.pos_x, ctx->token.pos_y, "unknown parameter type", ERR_SYNTAX);
+            error_exit(ctx->token.pos_y, ctx->token.pos_x, "unknown parameter type", ERR_SYNTAX);
             break;
       }
 
@@ -456,7 +466,7 @@ static void parse_function(AstNode_t *out_node, parser_context_t *ctx){
             out_node->data.function.ret_type = DT_BOOL;
             break;
          default:
-            error_exit(ctx->token.pos_x, ctx->token.pos_y, "unknown return type", ERR_SYNTAX);
+            error_exit(ctx->token.pos_y, ctx->token.pos_x, "unknown return type", ERR_SYNTAX);
             break;
       }
    } else{
@@ -503,7 +513,7 @@ static void parse_top(AstNode_t* program_tree, parser_context_t *ctx){
          } break;
          // TODO rozsireni
          default:{
-            error_exit(ctx->token.pos_x, ctx->token.pos_y, "unknown token", ERR_SYNTAX);
+            error_exit(ctx->token.pos_y, ctx->token.pos_x, "unknown token", ERR_SYNTAX);
          } break;
       }
    }
@@ -525,11 +535,15 @@ AstNode_t* parse_program(){
 
    // parse the import statement : import ifj26.*
    check_and_consume(T_IMPORT, &ctx, "expected import statement");
-   check_and_consume(T_IMPORT_STR, &ctx, "expected import string");
 
-   if (strcmp(ctx.token.token_string, "ifj26.*") != 0){
-      error_exit(ctx.token.pos_x, ctx.token.pos_y, "missing ifj26.* import", ERR_SYNTAX);
+   check_and_consume(T_STRLIT, &ctx, "expected ifj26 statement");
+   if (strcmp(ctx.token.token_string, "ifj26") != 0){
+      error_exit(ctx.token.pos_y, ctx.token.pos_x, "missing ifj26.* import", ERR_SYNTAX);
    }
+
+   check_and_consume(T_DOT, &ctx, "expected '.'");
+   check_and_consume(T_MUL, &ctx, "expected '*'");
+
 
    char *imprt = (char*)mem_alloc(strlen(ctx.token.token_string) + 1); // null terminator
    strcpy(imprt, ctx.token.token_string);

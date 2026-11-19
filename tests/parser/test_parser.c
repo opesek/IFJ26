@@ -82,7 +82,9 @@ void test_basic_program() {
     
     // import ifj26.*
     add_mock_token(T_IMPORT, "import");
-    add_mock_token(T_IMPORT_STR, "ifj26.*");
+    add_mock_token(T_STRLIT, "ifj26");
+    add_mock_token(T_DOT, "import");
+    add_mock_token(T_MUL, "import");
     add_mock_token(T_EOL, NULL);
     
     // @main def main(): Unit = \n
@@ -120,7 +122,9 @@ void test_function_params() {
     reset_mocks();
     
     add_mock_token(T_IMPORT, "import");
-    add_mock_token(T_IMPORT_STR, "ifj26.*");
+    add_mock_token(T_STRLIT, "ifj26");
+    add_mock_token(T_DOT, "import");
+    add_mock_token(T_MUL, "import");
     add_mock_token(T_EOL, NULL);
     
     // def foo(a: Int, b: String) = \n
@@ -160,7 +164,9 @@ void test_if_condition() {
     
     // import ifj26.* \n
     add_mock_token(T_IMPORT, "import");
-    add_mock_token(T_IMPORT_STR, "ifj26.*");
+    add_mock_token(T_STRLIT, "ifj26");
+    add_mock_token(T_DOT, "import");
+    add_mock_token(T_MUL, "import");
     add_mock_token(T_EOL, NULL);
     
     // @main def main(): Unit = \n
@@ -214,7 +220,9 @@ void test_while_loop() {
     reset_mocks();
     
     add_mock_token(T_IMPORT, "import");
-    add_mock_token(T_IMPORT_STR, "ifj26.*");
+    add_mock_token(T_STRLIT, "ifj26");
+    add_mock_token(T_DOT, "import");
+    add_mock_token(T_MUL, "import");
     add_mock_token(T_EOL, NULL);
     
     // def loop(): Unit = \n
@@ -255,7 +263,9 @@ void test_function_definition_and_main() {
     reset_mocks();
     
     add_mock_token(T_IMPORT, "import");
-    add_mock_token(T_IMPORT_STR, "ifj26.*");
+    add_mock_token(T_STRLIT, "ifj26");
+    add_mock_token(T_DOT, "import");
+    add_mock_token(T_MUL, "import");
     add_mock_token(T_EOL, NULL);
     
     // def myFunc(a: Int): Int = \n
@@ -312,7 +322,9 @@ void test_explicit_return() {
     reset_mocks();
     
     add_mock_token(T_IMPORT, "import");
-    add_mock_token(T_IMPORT_STR, "ifj26.*");
+    add_mock_token(T_STRLIT, "ifj26");
+    add_mock_token(T_DOT, "import");
+    add_mock_token(T_MUL, "import");
     add_mock_token(T_EOL, NULL);
     
     // def getNum(): Int = \n
@@ -344,7 +356,9 @@ void test_standalone_return() {
     reset_mocks();
     
     add_mock_token(T_IMPORT, "import");
-    add_mock_token(T_IMPORT_STR, "ifj26.*");
+    add_mock_token(T_STRLIT, "ifj26");
+    add_mock_token(T_DOT, "import");
+    add_mock_token(T_MUL, "import");
     add_mock_token(T_EOL, NULL);
     
     // def getString(): String = \n

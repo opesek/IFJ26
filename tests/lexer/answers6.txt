@@ -1,0 +1,57 @@
+T_STRLIT
+
+T_EOL
+T_STRLIT
+hello
+T_EOL
+T_STRLIT
+hello world 123
+T_EOL
+T_STRLIT
+  spaced  
+T_EOL
+T_STRLIT
+if while def + - == // /* */ @main
+T_EOL
+T_STRLIT
+\n
+T_STRLIT
+\t
+T_STRLIT
+\r
+T_STRLIT
+\\
+T_STRLIT
+\"
+T_EOL
+T_STRLIT
+line1\nline2\ttab\rret\\slash\"quote
+T_EOL
+T_STRLIT
+\\\\\"\"\n\t\r
+T_EOL
+T_STRLIT
+
+T_EOL
+T_STRLIT
+simple raw
+T_EOL
+T_STRLIT
+radek 1\nradek 2\n  odsazeny radek 3
+T_EOL
+T_STRLIT
+raw \\n \\t \\r \\\\ \\\" end
+T_EOL
+T_STRLIT
+uvozovky \"jedna\" a \"\"dve\"\" uvnitr
+T_EOL
+T_STRLIT
+pred prazdnym\n\n// neni komentar\n/* ani toto */
+T_EOL
+T_STRLIT
+abc
+T_ADD
+T_STRLIT
+def
+T_EOL
+T_EOF

@@ -1,0 +1,20 @@
+""
+"hello"
+"hello world 123"
+"  spaced  "
+"if while def + - == // /* */ @main"
+"\n" "\t" "\r" "\\" "\""
+"line1\nline2\ttab\rret\\slash\"quote"
+"\\\\\"\"\n\t\r"
+""""""
+"""simple raw"""
+"""radek 1
+radek 2
+  odsazeny radek 3"""
+"""raw \n \t \r \\ \" end"""
+"""uvozovky "jedna" a ""dve"" uvnitr"""
+"""pred prazdnym
+
+// neni komentar
+/* ani toto */"""
+"abc"+"def"
