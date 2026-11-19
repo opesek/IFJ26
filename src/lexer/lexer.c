@@ -597,3 +597,188 @@ static void scan_digit(Token_t *token){
         cur_token = move_cursor(cur_token);
     }
 }
+
+// Pomocna funkce na ziskani celeho tokenu
+static void next_token(Token_t* token) {
+    typedef enum{
+        S_US, S_QUOTE, S_MULTI_STR, S_SINGLE_STR, S_AT, S_ID, S_DOT
+    } main_state_t;
+
+    // Nastavime zakladni stav pro FSM
+    main_state_t state = S_ID;
+
+    lexer_state.cursor = clear_whitespaces(lexer_state.cursor);
+
+    // Pokud se snizil indent, vratime tolik kolik je treba vratit
+    if (lexer_state.pending_dedents > 0) {
+        lexer_state.pending_dedents--;
+        populate_token(token, T_DEDENT, lexer_state.pos_x, lexer_state.pos_y);
+        return;
+    }
+
+    // Pseudo-state EOF
+    if (*lexer_state.cursor == '\0'){
+        populate_token(token, T_EOF, lexer_state.start_pos_x, lexer_state.start_pos_y);
+        return;
+    }
+
+    // Pseudo-state to put indent
+    if (lexer_state.pending_indent){
+        populate_token(token, T_INDENT, lexer_state.pos_x, lexer_state.pos_y);
+        lexer_state.pending_indent = false;
+        return;
+    }
+
+
+    // Prosli jsme vsechny bile znaky a narazili jsme na token, tudiz uz neni prazdny radek
+    lexer_state.first_token_on_line = false;
+
+    // Ulozime si zakladni souradnice
+    lexer_state.token_start = lexer_state.cursor; // TODO double check if this is the correct char
+    lexer_state.start_pos_x = lexer_state.pos_x;
+    lexer_state.start_pos_y = lexer_state.pos_y;
+
+    if (*lexer_state.cursor == '\n' || *lexer_state.cursor == ';'){ // TODO bacha aby to fungovalo spravne s clean whitespaces
+        populate_token(token, T_EOL, lexer_state.start_pos_x, lexer_state.start_pos_y);
+        lexer_state.cursor = move_cursor(lexer_state.cursor);
+        return;
+    }
+
+    // Pseudo-state pokud je to jeden z op_chars, tak to padne sem
+    if (is_op_char(*lexer_state.cursor) && !is_comment(lexer_state.cursor)){ // technicky tady nemusi byt is_comment toho se zbavi clear_whitespaces
+        scan_operator(token);
+        lexer_state.cursor = move_cursor(lexer_state.cursor);
+        return;
+    }
+
+    // Pseudo-state pokud je prvni znak cislo, bude to vzdy cislo
+    if (isdigit(*lexer_state.cursor)){
+        scan_digit(token);
+        return;
+    }
+
+    DynString dyn_str = {0}; // TODO zkontrolovat jestli jsem to napsal dobre
+
+    if (*lexer_state.cursor == '_') {
+        state = S_US;
+        lexer_state.cursor = move_cursor(lexer_state.cursor);
+    } else if (*lexer_state.cursor == '.'){
+        state = S_DOT;
+    } else if (*lexer_state.cursor == '@'){
+        state = S_AT;
+    } else if (*lexer_state.cursor == '"'){
+        dyn_init(&dyn_str);
+        state = S_QUOTE;
+    } else if (isalnum((unsigned char)(*lexer_state.cursor))){
+        state = S_ID;
+        lexer_state.cursor = move_cursor(lexer_state.cursor);
+    } else {
+        error_exit(lexer_state.start_pos_y, lexer_state.start_pos_x, "invalid symbol", ERR_LEXICAL);
+    }
+
+    while (1){
+        lexer_state.first_token_on_line = false;
+        switch (state){
+            case S_US:{ 
+                // Po podtrzitku musi nasledovat alfa numericke znaky nebo '_'
+                if (isalnum((unsigned char)(*lexer_state.cursor)) || *lexer_state.cursor == '_'){
+                    state = S_ID;
+                } else {
+                    error_exit(lexer_state.start_pos_y, lexer_state.start_pos_x,
+                               "standalone '_' is not a valid identifier", ERR_LEXICAL);
+                }
+            } break;
+            case S_DOT:{
+                char *peek = peek_cursor(lexer_state.cursor);
+                // Jestli je po tecke cislo je to digit, jinak je to proste token tecka;
+                if (isdigit(*peek)){
+                    scan_digit(token);
+                } else {
+                    lexer_state.cursor = move_cursor(lexer_state.cursor);
+                    populate_token(token, T_DOT, lexer_state.start_pos_x, lexer_state.start_pos_y);
+                }
+                return;
+            } break;
+            case S_AT:{
+                if (is_whitespace(*lexer_state.cursor) || is_comment(lexer_state.cursor) || *lexer_state.cursor == '\n'){
+                    int len = lexer_state.cursor - lexer_state.token_start;
+                    if (len == 5 && memcmp(lexer_state.token_start, "@main", 5) == 0){
+                        populate_token(token, T_MAIN, lexer_state.start_pos_x, lexer_state.start_pos_y);
+                        return;
+                    } else {
+                        error_exit(lexer_state.start_pos_y, lexer_state.start_pos_x, "only @main can have '@'", ERR_LEXICAL);
+                    }
+                }
+            } break;
+            case S_QUOTE:{
+                // Jestli jsou tri uvozovky za sebou, tak je to vice radkovy string, jinak obycejny
+                if (*lexer_state.cursor == '"' && *peek_cursor(lexer_state.cursor) == '"' \
+                    && *peek_cursor(lexer_state.cursor + 1) == '"'){
+                    state = S_MULTI_STR;
+
+                    // Zkonzumujeme ty dve uvozovky
+                    lexer_state.cursor = move_cursor(lexer_state.cursor);
+                    lexer_state.cursor = move_cursor(lexer_state.cursor);
+                } else {
+                    state = S_SINGLE_STR;
+                }
+            } break;
+            case S_MULTI_STR:{
+                // Pokud posledni tri znaky byli uvozovky nebo je aktualni znak '\0' tak konec stringu nebo error
+                if (*lexer_state.cursor == '"' && *(lexer_state.cursor + 1) == '"' \
+                    && *(lexer_state.cursor + 2) == '"' && *(lexer_state.cursor + 3) != '"'){
+                    char *strlit = mem_alloc(dyn_str.str_len); // Bez 1 uvozovky na konci (pred nama jsou jeste 2)
+                    strncpy(strlit, dyn_str.str, dyn_str.str_len);
+                    strlit[dyn_str.str_len] = '\0'; // Nastavime vlastni null terminator na konec
+                    token->val.str_val = strlit;
+                    populate_token(token, T_STRLIT, lexer_state.start_pos_x, lexer_state.start_pos_y);
+                    dyn_free(&dyn_str);
+                    lexer_state.cursor = move_cursor(lexer_state.cursor); // Uhneme z uvozovkek
+                    lexer_state.cursor = move_cursor(lexer_state.cursor); // Uhneme z uvozovkek
+                    lexer_state.cursor = move_cursor(lexer_state.cursor); // Uhneme z uvozovkek
+                    return;
+                } else if (*lexer_state.cursor == '\0'){
+                    error_exit(lexer_state.start_pos_y, lexer_state.start_pos_x, "multi-line string did not end", ERR_LEXICAL);
+                }
+                dyn_append(&dyn_str, *lexer_state.cursor);
+            } break;
+            case S_SINGLE_STR:{
+                // Jestli mame escape char tak zkontrolujeme jestli je platny
+                char append_char = *lexer_state.cursor;
+                if (*lexer_state.cursor == '\0' || *lexer_state.cursor == '\n'){
+                    error_exit(lexer_state.start_pos_y, lexer_state.start_pos_x, "string has to be finished", ERR_LEXICAL);
+                } if (*lexer_state.cursor == '\\'){
+                    char decoded;
+                    lexer_state.cursor = move_cursor(lexer_state.cursor);
+                    switch (*lexer_state.cursor) {
+                        case 'n':  decoded = '\n'; break;
+                        case 'r':  decoded = '\r'; break;
+                        case 't':  decoded = '\t'; break;
+                        case '\\': decoded = '\\'; break;
+                        case '"':  decoded = '"';  break;
+                        default:
+                            error_exit(lexer_state.pos_y, lexer_state.pos_x, "invalid escape sequence", ERR_LEXICAL);
+                    }
+                    append_char = decoded;
+                } else if (*lexer_state.cursor == '"'){
+                    char *strlit = mem_alloc(dyn_str.str_len);
+                    strncpy(strlit, dyn_str.str, dyn_str.str_len);
+                    token->val.str_val = strlit;
+                    populate_token(token, T_STRLIT, lexer_state.start_pos_x, lexer_state.start_pos_y);
+                    dyn_free(&dyn_str);
+                    lexer_state.cursor = move_cursor(lexer_state.cursor); // Uhneme z uvozovky
+                    return;
+                }
+                dyn_append(&dyn_str, append_char);
+            } break;
+            case S_ID:{
+                if (!(isalnum((unsigned char)(*lexer_state.cursor)) || *lexer_state.cursor == '_')){
+                    populate_token(token, T_ID, lexer_state.start_pos_x, lexer_state.start_pos_y);
+                    return;
+                }
+            } break;
+        }
+
+        lexer_state.cursor = move_cursor(lexer_state.cursor);
+    }
+}
