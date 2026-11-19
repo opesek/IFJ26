@@ -1,0 +1,6 @@
+def do Double else if import Int return String then Unit val var while
+Boolean case class extension for List match type
+@main
+Def DEF int INT double string unit If While Return boolean list Class For Match Type main
+default define iff whileLoop returnVal value variable int1 string_val import2 mainFunc case1 extension_x
+a Z _x _1 __ _if _main my_Var_123 foo_bar_0
