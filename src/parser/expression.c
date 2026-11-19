@@ -71,8 +71,6 @@ static ExprStack_t* stack_init(void){
 
 static void stack_push(ExprStack_t* stack, StackItem_t item){
     if(!stack) return;
-
-    stack->top++;
     
     if(stack->top == stack->cap){
         stack->cap *= 2;
@@ -85,11 +83,6 @@ static void stack_push(ExprStack_t* stack, StackItem_t item){
 static StackItem_t stack_pop(ExprStack_t* stack){
     if(stack->top == 0)
         error_exit(-1, -1, "pop from empty expression stack", ERR_INTERNAL);
-
-    if(stack->top*4 < stack->cap){
-        stack->cap /= 2;
-        stack->items = mem_realloc(stack->items, stack->cap * sizeof(StackItem_t));
-    }
 
     return stack->items[--stack->top];
 }
@@ -106,6 +99,36 @@ static void stack_insert_marker(ExprStack_t* stack, size_t idx){
 
 }
 
+static void reduce_stack(ExprStack_t* stack, Token_t* token){
+    StackItem_t popped[3];
+    size_t n = 0;
+
+    while(true){
+        StackItem_t item = stack_pop(stack);
+        if(item.kind == ITEM_HANDLE) break;
+        if(item.kind == ITEM_TERM && item.sym == P_DOLLAR || n == 3){
+            error_exit(token->pos_y, token->pos_x, "invalid expression", ERR_SYNTAX);
+        }
+        popped[n++] = item;
+    }
+
+    // E -> i
+    if (n == 1 && popped[0].kind == ITEM_TERM && popped[0].sym == P_ID) {
+        stack_push(stack, item_nonterm(popped[0].node));
+        return;
+    }
+
+    // E -> E op E
+    if (n == 3 && popped[2].kind == ITEM_NONTERM && popped[1].kind == ITEM_TERM
+               && popped[0].kind == ITEM_NONTERM && is_binary_op(popped[1].sym)) {
+        stack_push(stack, item_nonterm(new_binary(popped[2].node, popped[1].op, popped[0].node)));
+        return;
+    }
+
+    error_exit(token->pos_y, token->pos_x, "invalid expression", ERR_SYNTAX);
+
+}
+
 static size_t get_top_terminal(ExprStack_t* stack){
 
     for(size_t i = stack->top; i-- > 0;)
@@ -115,7 +138,6 @@ static size_t get_top_terminal(ExprStack_t* stack){
 }
 
 static PrecSym_t token_to_index(Token_t* token){
-    if(!token) return;
 
     switch (token->type){
     case T_ADD: return P_ADD;
