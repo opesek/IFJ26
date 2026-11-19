@@ -17,6 +17,8 @@
 #include "semantic.h"
 #include "ifj_error.h"
 #include "memory.h"
+#include <string.h>
+#include <stdio.h>
 
 // Stav sémantické kontroly jedné funkce
 typedef enum
@@ -38,6 +40,8 @@ typedef struct SemanticFunctionState
 
 static SemanticFunctionState_t *semantic_function_states = NULL;
 static SemanticFunctionState_t *semantic_active_function = NULL;
+static size_t semantic_variable_counter = 0;
+static char *semantic_create_codegen_name(void);
 
 DataType_t semantic_expression(AstNode_t *node, ScopeStack_t *scopes, ScopeStack_t *global_func_table);
 DataType_t semantic_unary_check(AstNode_t *node, ScopeStack_t *scopes, ScopeStack_t *global_func_table);
@@ -60,24 +64,49 @@ size_t semantic_parametr_count(AstNodeList_t *params)
    return count;
 }
 // Z uzlu jednoho parametru precte jeho deklarovany tip
-DataType_t semantic_type(AstNode_t *type)
+DataType_t semantic_type(AstNode_t *param)
 {
-   if (type == NULL)
+   if (param == NULL)
    {
-      error_exit(-1, -1, "parameter node is missing", ERR_INTERNAL);
+      error_exit(-1, -1,
+                 "parameter node is missing", ERR_INTERNAL);
       return DT_UNKNOWN;
    }
-   // Parser zatim uklada parametry jako AST_DECL
-   if (type->kind != AST_DECL)
+
+   // Parser zatím vytváří parametry jako deklarace.
+   if (param->kind == AST_DECL)
    {
-      error_exit(type->y, -1, "exptected AST_DECL node type", ERR_INTERNAL);
+      // Údaje zachováme před přepsáním jiné větve unionu.
+      char *name = param->data.decl.name;
+      DataType_t type = param->data.decl.decl_type;
+
+      param->kind = AST_PARAM;
+      param->data.param.name = name;
+      param->data.param.param_type = type;
+      param->data.param.cg_name = NULL;
+   }
+
+   if (param->kind != AST_PARAM)
+   {
+      error_exit(param->y, param->x,
+                 "expected parameter node", ERR_INTERNAL);
       return DT_UNKNOWN;
    }
-   if (type->data.decl.name == NULL)
+
+   if (param->data.param.name == NULL)
    {
-      error_exit(type->y, -1, "parameter name is missing", ERR_INTERNAL);
+      error_exit(param->y, param->x,
+                 "parameter name is missing", ERR_INTERNAL);
+      return DT_UNKNOWN;
    }
-   return type->data.decl.decl_type;
+
+   // Parametry typu Boolean patří do rozšíření BOOLTHEN.
+   if (param->data.param.param_type == DT_BOOL)
+   {
+      error_exit(param->y, param->x, "Boolean parameters require BOOLTHEN", ERR_SEM_TYPE);
+      return DT_UNKNOWN;
+   }
+   return param->data.param.param_type;
 }
 
 // Zaregistruje název, návratový typ a typy parametrů vestavěné funkce
@@ -145,6 +174,10 @@ static void semantic_register_functions(AstNodeList_t *functions, ScopeStack_t *
       if (function == NULL)
       {
          error_exit(-1, -1, "missing function node", ERR_INTERNAL);
+      }
+      if (function->data.function.ret_type == DT_BOOL)
+      {
+         error_exit(function->y, function->x, "Boolean return types require BOOLTHEN", ERR_SEM_TYPE);
       }
 
       if (function->kind != AST_FUNCTION)
@@ -254,6 +287,23 @@ static void semantic_init_function_states(AstNodeList_t *functions)
    }
 }
 
+// Uvolní pomocné záznamy kontrolovaných funkcí jejich AST ponechá
+static void semantic_free_function_states(void)
+{
+   SemanticFunctionState_t *current = semantic_function_states;
+
+   while (current != NULL)
+   {
+      SemanticFunctionState_t *next = current->next;
+
+      mem_free(current);
+      current = next;
+   }
+
+   semantic_function_states = NULL;
+   semantic_active_function = NULL;
+}
+
 // Overi koren AST vytvori globalni tabulku a zaregitruje funkce
 void semantic_analyze(AstNode_t *program_root)
 {
@@ -266,8 +316,12 @@ void semantic_analyze(AstNode_t *program_root)
       error_exit(-1, -1, "ast root isn't program node", ERR_INTERNAL);
    }
 
+   semantic_variable_counter = 0;
+
    ScopeStack_t *global_func_table = scopestack_init();
    scopestack_push(global_func_table);
+
+   semantic_register_builtins(global_func_table);
    semantic_register_functions(program_root->data.program.funcs, global_func_table);
 
    semantic_init_function_states(program_root->data.program.funcs);
@@ -281,6 +335,7 @@ void semantic_analyze(AstNode_t *program_root)
       current = current->next;
    }
    semantic_check_main(program_root->data.program.funcs);
+   semantic_free_function_states();
    scopestack_free(scopes);
    scopestack_free(global_func_table);
 }
@@ -502,18 +557,44 @@ DataType_t semantic_changing_type(AstNode_t *node, ScopeStack_t *scopes)
 {
    char *name = node->data.var_reference.name;
    SymbolData_t *symbol = scopestack_lookup(scopes, name);
-   if (symbol == NULL)
+   if (symbol == NULL || symbol->kind != SYM_VAR)
    {
       error_exit(node->y, node->x, "using undefined variable", ERR_SEM_UNDEF);
    }
-   if (symbol->kind != SYM_VAR)
+   node->data.var_reference.cg_name = symbol->codegen_name;
+   return symbol->data_type;
+}
+
+// Podle názvu vrátí označení vestavěné funkce pro generátor
+static Builtin_t semantic_builtin_type(const char *name)
+{
+   static const struct
    {
-      error_exit(node->y, node->x, "identificator is not a variable ", ERR_SEM_UNDEF);
-   }
-   else
+      const char *name;
+      Builtin_t type;
+   } builtins[] = {
+       {"print", BUILTIN_PRINT},
+       {"readLine", BUILTIN_READLINE},
+       {"readInt", BUILTIN_READINT},
+       {"readDouble", BUILTIN_READDOUBLE},
+       {"toStr", BUILTIN_TOSTR},
+       {"toInt", BUILTIN_TOINT},
+       {"strLength", BUILTIN_STRLENGTH},
+       {"subStr", BUILTIN_SUBSTR},
+       {"ord", BUILTIN_ORD},
+       {"chr", BUILTIN_CHR}};
+
+   size_t count = sizeof(builtins) / sizeof(builtins[0]);
+
+   for (size_t i = 0; i < count; i++)
    {
-      return symbol->data_type;
+      if (strcmp(name, builtins[i].name) == 0)
+      {
+         return builtins[i].type;
+      }
    }
+
+   return BUILTIN_NONE;
 }
 
 // Overi existenci funkce pocet a typy argumentu a vrati navratovy typ
@@ -558,30 +639,44 @@ DataType_t semantic_function_call(AstNode_t *node, ScopeStack_t *scopes, ScopeSt
           semantic_expression(argument->node, scopes, global_func_table);
       DataType_t target = symbol->as.func.param_types[i];
 
-      if (!semantic_can_assign(target, source))
+      bool compatible = semantic_can_assign(target, source);
+      if (target == DT_ANY)
       {
-         error_exit(argument->node->y, argument->node->x, "incompatible argument type", ERR_SEM_ARGS);
+         compatible = source == DT_INT || source == DT_DOUBLE || source == DT_STRING || source == DT_UNIT;
+      }
+
+      if (!compatible)
+
+      {
+         error_exit(argument->node->y, argument->node->x,
+                    "incompatible argument type", ERR_SEM_ARGS);
          return DT_UNKNOWN;
       }
 
-      // Pokud parametr očekává Double převedeme celočíselný argument
+      // Pokud parametr očekává Double, převedeme celočíselný argument.
       if (target == DT_DOUBLE && source == DT_INT)
       {
          argument->node = semantic_int_to_double(argument->node);
       }
-
       argument = argument->next;
    }
 
    AstNode_t *function = symbol->as.func.func_ast_node;
+   node->data.func_call.builtin_type = BUILTIN_NONE;
 
+   // Vestavěná funkce nemá tělo v AST
    if (function == NULL)
    {
-      error_exit(node->y, node->x, "function AST is missing", ERR_INTERNAL);
-      return DT_UNKNOWN;
-   }
+      Builtin_t builtin = semantic_builtin_type(name);
 
-   node->data.func_call.builtin_type = BUILTIN_NONE;
+      if (builtin == BUILTIN_NONE)
+      {
+         error_exit(node->y, node->x, "function AST is missing", ERR_INTERNAL);
+         return DT_UNKNOWN;
+      }
+      node->data.func_call.builtin_type = builtin;
+      return symbol->data_type;
+   }
 
    // Volaná funkce nesmí vudět lokální proměnné volajícího
    ScopeStack_t *function_scopes = scopestack_init();
@@ -650,6 +745,24 @@ DataType_t semantic_expression(AstNode_t *node, ScopeStack_t *scopes, ScopeStack
    }
 }
 
+// Vytvoří jedinečné jméno proměnné pro generátor kódu
+static char *semantic_create_codegen_name(void)
+{
+   size_t id = semantic_variable_counter++;
+   int length = snprintf(NULL, 0, "var_%zu", id);
+
+   if (length < 0)
+   {
+      error_exit(-1, -1, "cannot create variable name", ERR_INTERNAL);
+      return NULL;
+   }
+
+   char *name = mem_alloc((size_t)length + 1);
+   snprintf(name, (size_t)length + 1, "var_%zu", id);
+
+   return name;
+}
+
 void semantic_check_declaration(AstNode_t *node, ScopeStack_t *scopes, ScopeStack_t *global_func_table)
 {
    if (node == NULL || scopes == NULL)
@@ -671,9 +784,17 @@ void semantic_check_declaration(AstNode_t *node, ScopeStack_t *scopes, ScopeStac
    AstNode_t *expression = node->data.decl.init_expr;
    DataType_t source = semantic_expression(expression, scopes, global_func_table);
 
+   // Deklarace potřebuje známý typ inicializačního výrazu.
    if (source == DT_UNKNOWN)
    {
-      // Dodelat
+      error_exit(node->y, node->x, "cannot determine initializer type", ERR_SEM_TYPE);
+      return;
+   }
+
+   // V povinném základu lze Boolean použít pouze v podmíne
+   if (source == DT_BOOL || target == DT_BOOL)
+   {
+      error_exit(node->y, node->x, "Boolean variables require BOOLTHEN", ERR_SEM_TYPE);
       return;
    }
 
@@ -697,6 +818,8 @@ void semantic_check_declaration(AstNode_t *node, ScopeStack_t *scopes, ScopeStac
    SymbolData_t symbol = {0};
    symbol.kind = SYM_VAR;
    symbol.key = node->data.decl.name;
+   symbol.codegen_name = semantic_create_codegen_name(); // Stejné interní jméno uložíme do tabulky i deklarace v AST
+   node->data.decl.cg_name = symbol.codegen_name;
    symbol.data_type = target;
    symbol.as.var.is_init = true;
    symbol.as.var.is_mutable = node->data.decl.is_mutable;
@@ -726,6 +849,7 @@ void semantic_check_variable_assignment(AstNode_t *node, ScopeStack_t *scopes, S
    }
    DataType_t target = symbol->data_type;
    DataType_t source = semantic_expression(expression, scopes, global_func_table);
+   node->data.assign.cg_name = symbol->codegen_name;
    if (!semantic_can_assign(target, source))
    {
       error_exit(node->y, node->x, "expression type is incompatible with variable type", ERR_SEM_TYPE);
@@ -907,6 +1031,8 @@ static void semantic_register_parameters(AstNodeList_t *params, ScopeStack_t *sc
       symbol.kind = SYM_VAR;
       symbol.data_type = semantic_type(param);
       symbol.key = param->data.decl.name;
+      symbol.codegen_name = semantic_create_codegen_name(); // Stejné interní jméno používá parametr v AST i tabulka
+      param->data.decl.cg_name = symbol.codegen_name;
       symbol.as.var.is_mutable = false;
       symbol.as.var.is_init = true;
 
@@ -1154,6 +1280,11 @@ void semantic_check_function(
       AstNodeList_t *last = NULL;
       DataType_t result_type = semantic_block_result(body, &last);
       DataType_t target = node->data.function.ret_type;
+      if (result_type == DT_BOOL || target == DT_BOOL)
+      {
+         error_exit(node->y, node->x, "Boolean return types require BOOLTHEN", ERR_SEM_TYPE);
+         return;
+      }
 
       if (target == DT_UNKNOWN && last != NULL && last->node->kind == AST_IF)
       {
@@ -1194,9 +1325,14 @@ void semantic_check_function(
    else
    {
       // Tělo funkce tvoří jediný výraz
-      DataType_t source =
-          semantic_expression(body, scopes, global_func_table);
+      DataType_t source = semantic_expression(body, scopes, global_func_table);
       DataType_t target = node->data.function.ret_type;
+
+      if (source == DT_BOOL || target == DT_BOOL)
+      {
+         error_exit(node->y, node->x, "Boolean return types require BOOLTHEN", ERR_SEM_TYPE);
+         return;
+      }
 
       if (source == DT_UNKNOWN)
       {
