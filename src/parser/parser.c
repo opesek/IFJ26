@@ -299,7 +299,7 @@ static AstNode_t *parse_standalone_expression(parser_context_t *ctx){
    AstNode_t *expr_node = parse_expression(&ctx->token);
 
    if (expr_node == NULL && old_type == T_LPAR && ctx->token.type == T_RPAR){
-      expr_node = ast_new_node(T_ULIT, ctx->token.pos_x, ctx->token.pos_y);
+      //expr_node = ast_new_node(T_ULIT, ctx->token.pos_x, ctx->token.pos_y);
    }
 
    if (ctx->token.type != T_EOL){
@@ -536,7 +536,7 @@ AstNode_t* parse_program(){
    // parse the import statement : import ifj26.*
    check_and_consume(T_IMPORT, &ctx, "expected import statement");
 
-   check_and_consume(T_STRLIT, &ctx, "expected ifj26 statement");
+   check_and_consume(T_ID, &ctx, "expected ifj26 statement");
    if (strcmp(ctx.token.token_string, "ifj26") != 0){
       error_exit(ctx.token.pos_y, ctx.token.pos_x, "missing ifj26.* import", ERR_SYNTAX);
    }
@@ -545,8 +545,8 @@ AstNode_t* parse_program(){
    check_and_consume(T_MUL, &ctx, "expected '*'");
 
 
-   char *imprt = (char*)mem_alloc(strlen(ctx.token.token_string) + 1); // null terminator
-   strcpy(imprt, ctx.token.token_string);
+   char *imprt = (char*)mem_alloc(strlen("ifj26.*") + 1); // null terminator
+   strcpy(imprt, "ifj26.*");
 
    check_and_consume(T_EOL, &ctx, "expected end of line");
 
