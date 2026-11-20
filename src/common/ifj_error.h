@@ -27,6 +27,6 @@ typedef enum {
     ERR_INTERNAL = 99      // Interna chyba (zlyhanie malloc a pod.)
 } ErrorCode;
 
-void error_exit(int line, int col, char* msg, ErrorCode err);
+void error_exit(int line, int col, char* msg, ErrorCode err) __attribute__((noreturn));
 
 #endif
