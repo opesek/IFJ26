@@ -536,7 +536,7 @@ AstNode_t* parse_program(){
    // parse the import statement : import ifj26.*
    check_and_consume(T_IMPORT, &ctx, "expected import statement");
 
-   check_and_consume(T_STRLIT, &ctx, "expected ifj26 statement");
+   check_and_consume(T_ID, &ctx, "expected ifj26 statement");
    if (strcmp(ctx.token.token_string, "ifj26") != 0){
       error_exit(ctx.token.pos_y, ctx.token.pos_x, "missing ifj26.* import", ERR_SYNTAX);
    }
@@ -545,8 +545,8 @@ AstNode_t* parse_program(){
    check_and_consume(T_MUL, &ctx, "expected '*'");
 
 
-   char *imprt = (char*)mem_alloc(strlen(ctx.token.token_string) + 1); // null terminator
-   strcpy(imprt, ctx.token.token_string);
+   char *imprt = (char*)mem_alloc(strlen("ifj26.*") + 1); // null terminator
+   strcpy(imprt, "ifj26.*");
 
    check_and_consume(T_EOL, &ctx, "expected end of line");
 
