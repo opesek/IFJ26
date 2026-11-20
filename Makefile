@@ -1,17 +1,18 @@
 CC := gcc
-CFLAGS := -Wall
+CFLAGS := -std=c11 -Wall -Wextra -g -MMD -MP
 INC_FLAGS := -Isrc/common -Isrc/lexer -Isrc/parser -Isrc/semantic -Isrc/symtable -Isrc/codegen
 
 CFLAGS += $(INC_FLAGS)
 
-TARGET := build/ifj
+TARGET := ifj
 
-
-.PHONY: clean all run parser-tests debug-clean lexer-tests
+.PHONY: all clean debug-clean run parser-tests codegen-test lexer-tests
 
 #
 #	Main build
 #
+
+all: $(TARGET)
 
 # odkomentujte ty radky ktere nechcete kompilovat
 SRC_FILES :=
@@ -23,40 +24,34 @@ SRC_FILES += $(wildcard src/parser/*.c)
 SRC_FILES += $(wildcard src/semantic/*.c)
 SRC_FILES += $(wildcard src/symtable/*.c)
 
-# odkomentuje nebo pridejte exclude soubor jestli chcete kompilovat bez neceho
+# odkomentujte nebo pridejte exclude soubor jestli chcete kompilovat bez neceho
 EXCLUDE_SRC :=
-#EXCLUDE_SRC += src/parser/expression.c
+#EXCLUDE_SRC += src/expression.c
 
 SRC_FILES := $(filter-out $(EXCLUDE_SRC), $(SRC_FILES))
-
+LIB_SRC_FILES := $(filter-out src/main.c, $(SRC_FILES))
 
 OBJ_FILES := $(patsubst %.c, build/%.o, $(SRC_FILES))
-
-
-.PHONY: clean all run codegen-test parser-tests
+DEP_FILES := $(OBJ_FILES:.o=.d)
 
 $(TARGET): $(OBJ_FILES)
-	@mkdir -p build
-	$(CC) $(OBJ_FILES) -o $@
-	
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $(OBJ_FILES) -o $@
 
 build/%.o: %.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -c $< -o $@
 
+-include $(DEP_FILES)
+
 clean:
-	-rm -rf build/
+	-rm -rf build/ $(TARGET)
 
 debug-clean:
 	-rm -rf debug/
 
-run:
-	./build/$(TARGET)
-
-
-all: $(TARGET)
-
-
+run: $(TARGET)
+	./$(TARGET)
 
 # =============================
 #	   Parser test build
@@ -72,7 +67,7 @@ PARSER_TEST_SRC += $(wildcard src/parser/*.c)
 
 PARSER_TEST_INC := -Isrc/common -Isrc/parser -Isrc/lexer
 
-PARSER_TEST_CFLAGS := -g $(PARSER_TEST_INC)
+PARSER_TEST_CFLAGS := -std=c11 -Wall -g $(PARSER_TEST_INC)
 
 PARSER_TEST_OBJ := $(patsubst %.c, $(PARSER_TEST_DIR)%.o, $(PARSER_TEST_SRC))
 
@@ -86,12 +81,11 @@ $(PARSER_TEST_DIR)%.o: %.c
 
 parser-tests: $(PARSER_TEST_TARGET)
 
-
 # ===============================
 #      CODEGEN TEST RULES
 # ===============================
 
-CG_TEST_SRC_FILES := 
+CG_TEST_SRC_FILES :=
 CG_TEST_SRC_FILES += $(wildcard src/common/*.c)
 CG_TEST_SRC_FILES += src/parser/ast.c
 CG_TEST_SRC_FILES += src/codegen/codegen.c
@@ -114,6 +108,10 @@ build/%: tests/codegen/%.c $(CG_TEST_SRC_FILES)
 	@mkdir -p build
 	$(CC) $(CFLAGS) $< $(CG_TEST_SRC_FILES) -o $@
 
+# =============================
+#	   Lexer test build
+# =============================
+
 LEXER_TEST_DIR := debug/lexer/
 LEXER_TEST_TARGET := $(LEXER_TEST_DIR)lexer
 
@@ -124,7 +122,7 @@ LEXER_TEST_SRC += $(wildcard src/common/*.c)
 
 LEXER_TEST_INC := -Isrc/common -Isrc/lexer
 
-LEXER_TEST_CFLAGS := -Wall -g $(LEXER_TEST_INC)
+LEXER_TEST_CFLAGS := -std=c11 -Wall -g $(LEXER_TEST_INC)
 
 LEXER_TEST_OBJ := $(patsubst %.c,$(LEXER_TEST_DIR)%.o,$(LEXER_TEST_SRC))
 
