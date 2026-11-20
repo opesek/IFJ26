@@ -299,7 +299,7 @@ static AstNode_t *parse_standalone_expression(parser_context_t *ctx){
    AstNode_t *expr_node = parse_expression(&ctx->token);
 
    if (expr_node == NULL && old_type == T_LPAR && ctx->token.type == T_RPAR){
-      expr_node = ast_new_node(T_ULIT, ctx->token.pos_x, ctx->token.pos_y);
+      //expr_node = ast_new_node(T_ULIT, ctx->token.pos_x, ctx->token.pos_y);
    }
 
    if (ctx->token.type != T_EOL){
