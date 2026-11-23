@@ -384,7 +384,7 @@ static AstNode_t* parse_block(parser_context_t *ctx){
          } break;
          
          default :{
-            error_exit(ctx->token.pos_y, ctx->token.pos_x, "unknown token", ERR_SYNTAX);
+            error_exit(ctx->token.pos_y, ctx->token.pos_x, "unexpected token", ERR_SYNTAX);
          } break;
       }
 
@@ -527,7 +527,7 @@ static void parse_top(AstNode_t* program_tree, parser_context_t *ctx){
          } break;
          // TODO rozsireni
          default:{
-            error_exit(ctx->token.pos_y, ctx->token.pos_x, "unknown token", ERR_SYNTAX);
+            error_exit(ctx->token.pos_y, ctx->token.pos_x, "unexpected token", ERR_SYNTAX);
          } break;
       }
    }
