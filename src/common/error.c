@@ -18,7 +18,7 @@
 void error_exit(int line, int col, char* msg, ErrorCode err) {
     if(col == -1){
         if(line == -1){
-            fprintf(stderr, "Error %d: %s\n", err, line, col, msg);
+            fprintf(stderr, "Error %d: %s\n", err, msg);
         }else{
             fprintf(stderr, "Error %d at line %d: %s\n", err, line, msg);
         }
