@@ -358,8 +358,8 @@ static void populate_token(Token_t* token, TokenType_t token_type, int pos_x, in
 
             token->token_string = str;
             token->type = find_token_type(str);
-            token->pos_x = lexer_state.start_pos_x;
-            token->pos_y = lexer_state.start_pos_y;
+            token->pos_x = pos_x;
+            token->pos_y = pos_y;
             return;
         } break;
         default:
@@ -367,8 +367,8 @@ static void populate_token(Token_t* token, TokenType_t token_type, int pos_x, in
     }
 
     token->type = token_type;
-    token->pos_x = lexer_state.start_pos_x;
-    token->pos_y = lexer_state.start_pos_y;
+    token->pos_x = pos_x;
+    token->pos_y = pos_y;
 }
 
 // Funkce na urceni operatoru
