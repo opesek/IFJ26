@@ -83,6 +83,7 @@ static AstNode_t* parse_expression_wrap(parser_context_t *ctx){
    return expr_node;
 }
 
+static AstNode_t *parse_function_call(parser_context_t *ctx);
 static AstNode_t* parse_var_declaration(parser_context_t *ctx){
    AstNode_t *decl_node = ast_new_node(AST_DECL, ctx->token.pos_x, ctx->token.pos_y);
 
@@ -128,7 +129,20 @@ static AstNode_t* parse_var_declaration(parser_context_t *ctx){
 
    check_and_consume(T_ASS, ctx, "expected '=' after variable declaration");
 
-   decl_node->data.decl.init_expr = parse_expression_wrap(ctx);
+   if (check_consume_or_skip(T_ID, ctx)){
+      peek_token(&ctx->peek_token);
+      if (ctx->peek_token.type == T_LPAR){
+         ctx->can_change = false; // Nemuzeme zmenit token, T_ID je uz nacteny
+         decl_node->data.decl.init_expr = parse_function_call(ctx); // TODO muze byt?
+      } else {
+         decl_node->data.decl.init_expr = parse_expression(&ctx->token);
+      }
+   } else if (check_consume_or_skip(T_LPAR, ctx)){
+      decl_node->data.decl.init_expr = parse_expression_wrap(ctx);
+   } else {
+      error_exit(ctx->token.pos_y, ctx->token.pos_x, "unexpected token", ERR_SYNTAX);
+   }
+
 
    if (ctx->token.type != T_EOL){
       error_exit(ctx->token.pos_y, ctx->token.pos_x, "expected end of line", ERR_SYNTAX);
@@ -370,7 +384,7 @@ static AstNode_t* parse_block(parser_context_t *ctx){
          } break;
          
          default :{
-            error_exit(ctx->token.pos_y, ctx->token.pos_x, "unknown token", ERR_SYNTAX);
+            error_exit(ctx->token.pos_y, ctx->token.pos_x, "unexpected token", ERR_SYNTAX);
          } break;
       }
 
@@ -513,7 +527,7 @@ static void parse_top(AstNode_t* program_tree, parser_context_t *ctx){
          } break;
          // TODO rozsireni
          default:{
-            error_exit(ctx->token.pos_y, ctx->token.pos_x, "unknown token", ERR_SYNTAX);
+            error_exit(ctx->token.pos_y, ctx->token.pos_x, "unexpected token", ERR_SYNTAX);
          } break;
       }
    }
