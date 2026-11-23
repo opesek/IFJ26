@@ -172,7 +172,7 @@ static char *peek_cursor(char *cursor) {
 static char *move_cursor(char *cursor){
     if (*cursor == '\n') {
         lexer_state.pos_y++;
-        lexer_state.pos_x = 0;
+        lexer_state.pos_x = 1;
         lexer_state.first_token_on_line = true;
     } else {
         lexer_state.pos_x++;
