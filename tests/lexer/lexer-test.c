@@ -129,7 +129,6 @@ static const char *type_name(TokenType_t type) {
         case T_EOF:        return "T_EOF";
         case T_INDENT:     return "T_INDENT";
         case T_DEDENT:     return "T_DEDENT";
-        case T_IMPORT_STR: return "T_IMPORT_STR";
         default:           return "T_UNKNOWN";
     }
 }
@@ -147,8 +146,7 @@ static bool parse_token_type(const char *name, TokenType_t *out) {
         T_ASS, T_DOT,
         T_ID,
         T_INTLIT, T_DLIT, T_STRLIT, T_ULIT,
-        T_EOL, T_EOF, T_INDENT, T_DEDENT,
-        T_IMPORT_STR
+        T_EOL, T_EOF, T_INDENT, T_DEDENT
     };
     size_t count = sizeof(all_types) / sizeof(all_types[0]);
     for (size_t i = 0; i < count; i++) {
@@ -206,7 +204,7 @@ static bool is_required_union_literal(TokenType_t type) {
 }
 
 static bool has_optional_string_val(TokenType_t type) {
-    return type == T_ID || type == T_IMPORT_STR;
+    return type == T_ID;
 }
 
 static int compare_answers(FILE *answers_fp) {
