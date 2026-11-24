@@ -172,7 +172,7 @@ static char *peek_cursor(char *cursor) {
 static char *move_cursor(char *cursor){
     if (*cursor == '\n') {
         lexer_state.pos_y++;
-        lexer_state.pos_x = 0;
+        lexer_state.pos_x = 1;
         lexer_state.first_token_on_line = true;
     } else {
         lexer_state.pos_x++;
@@ -239,6 +239,10 @@ static char *clear_whitespaces(char *cursor){ // TODO predelat na FSM
                     // Jestli jsme se zastavili na tabulatoru je to chyba
                     if (*cursor == '\t'){
                         error_exit(lexer_state.pos_y, lexer_state.pos_x, "tabulator can't be used as an indent", ERR_LEXICAL);
+                    }
+
+                    if (*cursor == '\0'){
+                        spaces = 0;
                     }
 
                     // Pokud jsme v zavorkach, musime mit vic mezer na zacatku
@@ -358,8 +362,8 @@ static void populate_token(Token_t* token, TokenType_t token_type, int pos_x, in
 
             token->token_string = str;
             token->type = find_token_type(str);
-            token->pos_x = lexer_state.start_pos_x;
-            token->pos_y = lexer_state.start_pos_y;
+            token->pos_x = pos_x;
+            token->pos_y = pos_y;
             return;
         } break;
         default:
@@ -367,8 +371,8 @@ static void populate_token(Token_t* token, TokenType_t token_type, int pos_x, in
     }
 
     token->type = token_type;
-    token->pos_x = lexer_state.start_pos_x;
-    token->pos_y = lexer_state.start_pos_y;
+    token->pos_x = pos_x;
+    token->pos_y = pos_y;
 }
 
 // Funkce na urceni operatoru
@@ -490,8 +494,13 @@ static void scan_digit(Token_t *token){
                 } else if (*cur_token == '_'){
                     d_state = S_INT_U;
                     break;
-                }
-            } 
+                } /*else {
+                    lexer_state.cursor = cur_token;
+                    build_number(lexer_state.token_start, lexer_state.cursor, token_type, token);
+                    populate_token(token, token_type, lexer_state.start_pos_x, lexer_state.start_pos_y);
+                    return;
+                }*/
+            } // break; todo vymyslet at si neztezuje compiler
             case S_ZERO:{
                 if ((is_op_char(*cur_token) || is_whitespace(*cur_token) || is_comment(cur_token) || *cur_token == ';' || \
                     *cur_token == '\0' || *cur_token == '\n') && *cur_token != '(' && *cur_token != ':'){ // Tyto dva operatory z is_op_char nechceme
