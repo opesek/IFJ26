@@ -737,7 +737,7 @@ static void next_token(Token_t* token) {
                 // Pokud posledni tri znaky byli uvozovky nebo je aktualni znak '\0' tak konec stringu nebo error
                 if (*lexer_state.cursor == '"' && *(lexer_state.cursor + 1) == '"' \
                     && *(lexer_state.cursor + 2) == '"' && *(lexer_state.cursor + 3) != '"'){
-                    char *strlit = mem_alloc(dyn_str.str_len); // Bez 1 uvozovky na konci (pred nama jsou jeste 2)
+                    char *strlit = mem_alloc(dyn_str.str_len + 1); // Bez 1 uvozovky na konci (pred nama jsou jeste 2)
                     strncpy(strlit, dyn_str.str, dyn_str.str_len);
                     strlit[dyn_str.str_len] = '\0'; // Nastavime vlastni null terminator na konec
                     token->val.str_val = strlit;
@@ -771,8 +771,9 @@ static void next_token(Token_t* token) {
                     }
                     append_char = decoded;
                 } else if (*lexer_state.cursor == '"'){
-                    char *strlit = mem_alloc(dyn_str.str_len);
+                    char *strlit = mem_alloc(dyn_str.str_len+1);
                     strncpy(strlit, dyn_str.str, dyn_str.str_len);
+                    strlit[dyn_str.str_len] = '\0';
                     token->val.str_val = strlit;
                     populate_token(token, T_STRLIT, lexer_state.start_pos_x, lexer_state.start_pos_y);
                     dyn_free(&dyn_str);
