@@ -494,13 +494,13 @@ static void scan_digit(Token_t *token){
                 } else if (*cur_token == '_'){
                     d_state = S_INT_U;
                     break;
-                } else {
+                } /*else {
                     lexer_state.cursor = cur_token;
                     build_number(lexer_state.token_start, lexer_state.cursor, token_type, token);
                     populate_token(token, token_type, lexer_state.start_pos_x, lexer_state.start_pos_y);
                     return;
-                }
-            } break;
+                }*/
+            } // break; todo vymyslet at si neztezuje compiler
             case S_ZERO:{
                 if ((is_op_char(*cur_token) || is_whitespace(*cur_token) || is_comment(cur_token) || *cur_token == ';' || \
                     *cur_token == '\0' || *cur_token == '\n') && *cur_token != '(' && *cur_token != ':'){ // Tyto dva operatory z is_op_char nechceme
