@@ -140,7 +140,7 @@ static AstNode_t* parse_var_declaration(parser_context_t *ctx){
    } else if (check_consume_or_skip(T_LPAR, ctx)){
       decl_node->data.decl.init_expr = parse_expression_wrap(ctx);
    } else {
-      error_exit(ctx->token.pos_y, ctx->token.pos_x, "unexpected token", ERR_SYNTAX);
+      decl_node->data.decl.init_expr = parse_expression(&ctx->token);
    }
 
 
@@ -230,10 +230,21 @@ static AstNode_t *parse_assignment(parser_context_t *ctx){
    
    check_and_consume(T_ASS, ctx, "expected '=' after identifier in assignment");
 
-   AstNode_t *expression = parse_expression_wrap(ctx);
-   asgmt_node->data.assign.value_expr = expression;
+   if (check_consume_or_skip(T_ID, ctx)){
+      peek_token(&ctx->peek_token);
+      if (ctx->peek_token.type == T_LPAR){
+         ctx->can_change = false; // Nemuzeme zmenit token, T_ID je uz nacteny
+         asgmt_node->data.assign.value_expr = parse_function_call(ctx); // TODO muze byt?
+      } else {
+         asgmt_node->data.assign.value_expr = parse_expression(&ctx->token);
+      }
+   } else if (check_consume_or_skip(T_LPAR, ctx)){
+      asgmt_node->data.assign.value_expr = parse_expression_wrap(ctx);
+   } else {
+      asgmt_node->data.assign.value_expr = parse_expression(&ctx->token);
+   }
 
-   // Expression vraci uz nacteny token
+
    if (ctx->token.type != T_EOL){
       error_exit(ctx->token.pos_y, ctx->token.pos_x, "expected end of line", ERR_SYNTAX);
    }
@@ -258,7 +269,7 @@ static void parse_func_call_args(AstNodeList_t **args_out, parser_context_t *ctx
       return;
    }
    while (1){
-      AstNode_t *expr = parse_expression_wrap(ctx);
+      AstNode_t  *expr =  parse_expression(&ctx->token);
 
       ast_list_append(args_out, expr);
 
