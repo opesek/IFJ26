@@ -241,6 +241,10 @@ static char *clear_whitespaces(char *cursor){ // TODO predelat na FSM
                         error_exit(lexer_state.pos_y, lexer_state.pos_x, "tabulator can't be used as an indent", ERR_LEXICAL);
                     }
 
+                    if (*cursor == '\0'){
+                        spaces = 0;
+                    }
+
                     // Pokud jsme v zavorkach, musime mit vic mezer na zacatku
                     if (lexer_state.paren_depth > 0){
                         if (spaces <= lexer_state.logical_line_indent){
