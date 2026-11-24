@@ -494,6 +494,11 @@ static void scan_digit(Token_t *token){
                 } else if (*cur_token == '_'){
                     d_state = S_INT_U;
                     break;
+                } else {
+                    lexer_state.cursor = cur_token;
+                    build_number(lexer_state.token_start, lexer_state.cursor, token_type, token);
+                    populate_token(token, token_type, lexer_state.start_pos_x, lexer_state.start_pos_y);
+                    return;
                 }
             } break;
             case S_ZERO:{
