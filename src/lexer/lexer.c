@@ -234,6 +234,7 @@ static char *clear_whitespaces(char *cursor){ // TODO predelat na FSM
                     spaces = 0;
                     state = S_ONE_COMMENT;
                 } else if (is_comment(cursor) == MULTI_LINE_COMMENT){
+                    cursor = move_cursor(cursor);
                     state = S_MULTI_COMMENT;
                 } else if (lexer_state.first_token_on_line){
                     // Jestli jsme se zastavili na tabulatoru je to chyba
