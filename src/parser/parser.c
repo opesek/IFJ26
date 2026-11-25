@@ -85,9 +85,21 @@ static void check_and_consume(TokenType_t token_type, parser_context_t *ctx, cha
 }
 
 // Wrapper na parse_expression funkci at nemusi porad volat get_token a ukonci program pokud nenacte zadny expression
-static AstNode_t* parse_expression_wrap(parser_context_t *ctx){
-   // Funkce parse_expression ocekava jako prvni token uz s expression ne IF token
-   TokenType_t first_token = ctx->token.type;
+static AstNode_t *parse_expression_wrap(parser_context_t *ctx) {
+    if (ctx->can_change) {
+        get_token(&ctx->token);
+    }
+
+    AstNode_t *expr_node = parse_expression(&ctx->token);
+    if (!expr_node) {
+        error_exit(ctx->token.pos_y, ctx->token.pos_x, "expected expression", ERR_INTERNAL);
+    }
+
+    ctx->can_change = false;
+    return expr_node;
+}
+
+static void parse_type(DataType_t *type, parser_context_t *ctx, char* msg){
    get_token(&ctx->token);
    TokenType_t second_token = ctx->token.type;
    AstNode_t  *expr_node =  parse_expression(&ctx->token);
