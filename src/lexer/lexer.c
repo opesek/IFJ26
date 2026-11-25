@@ -47,6 +47,8 @@ typedef struct{
     int comment_depth; // pocet vnorenych komentaru
 
     bool multiline_comment; // pokud je komentar na vice radku tak za nim nic nesmi byt
+
+    bool need_eol_before_eof; // Pokud skoncil soubor na konci tokenu, musime spustit jeste jeden EOL
 } lexer_state_t;
 
 static lexer_state_t lexer_state = {
@@ -62,6 +64,7 @@ static lexer_state_t lexer_state = {
     .paren_depth = 0,
     .comment_depth = 0,
     .multiline_comment = false,
+    .need_eol_before_eof = false,
 };
 
 
@@ -365,6 +368,8 @@ static void populate_token(Token_t* token, TokenType_t token_type, int pos_x, in
             token->type = find_token_type(str);
             token->pos_x = pos_x;
             token->pos_y = pos_y;
+
+            lexer_state.need_eol_before_eof = true; // odesel realny token, potrebujeme EOL
             return;
         } break;
         default:
@@ -374,6 +379,12 @@ static void populate_token(Token_t* token, TokenType_t token_type, int pos_x, in
     token->type = token_type;
     token->pos_x = pos_x;
     token->pos_y = pos_y;
+
+    if (token_type == T_EOL) {
+        lexer_state.need_eol_before_eof = false;
+    } else if (token_type != T_INDENT && token_type != T_DEDENT && token_type != T_EOF) {
+        lexer_state.need_eol_before_eof = true;
+    }
 }
 
 // Funkce na urceni operatoru
@@ -627,8 +638,21 @@ static void next_token(Token_t* token) {
     }
 
     // Pseudo-state EOF
-    if (*lexer_state.cursor == '\0'){
-        populate_token(token, T_EOF, lexer_state.start_pos_x, lexer_state.start_pos_y);
+    if (*lexer_state.cursor == '\0') {
+        // Jestli musime vypustit EOL, tak ho vypustime
+        if (lexer_state.need_eol_before_eof) {
+            lexer_state.need_eol_before_eof = false;
+            populate_token(token, T_EOL, lexer_state.pos_x, lexer_state.pos_y);
+            return;
+        }
+
+        // Jestli sta
+        if (lexer_state.indent_top > 0) {
+            lexer_state.indent_top--;
+            populate_token(token, T_DEDENT, lexer_state.pos_x, lexer_state.pos_y);
+            return;
+        }
+        populate_token(token, T_EOF, lexer_state.pos_x, lexer_state.pos_y);
         return;
     }
 
