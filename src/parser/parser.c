@@ -101,19 +101,30 @@ static AstNode_t *parse_expression_wrap(parser_context_t *ctx) {
 
 static void parse_type(DataType_t *type, parser_context_t *ctx, char* msg){
    get_token(&ctx->token);
-   TokenType_t second_token = ctx->token.type;
-   AstNode_t  *expr_node =  parse_expression(&ctx->token);
-   TokenType_t third_token = ctx->token.type;
-   if (!expr_node){
-      if (second_token == T_LPAR && third_token == T_RPAR){
-
-      }
+      
+   switch (ctx->token.type){
+      case T_INT:
+         *type = DT_INT;
+         break;
+      case T_DOUBLE:
+         *type = DT_DOUBLE;
+         break;
+      case T_STRING:
+         *type = DT_STRING;
+         break;
+      case T_UNIT:
+         *type = DT_UNIT;
+         break;
+      case T_BOOLEAN:
+         *type = DT_BOOL;
+         break;
+      default:
+         error_exit(ctx->token.pos_y, ctx->token.pos_x, msg, ERR_SYNTAX);
+         break;
    }
-   return expr_node;
 }
 
-static AstNode_t *parse_function_call(parser_context_t *ctx);
-static AstNode_t* parse_var_declaration(parser_context_t *ctx){
+static AstNode_t *parse_var_declaration(parser_context_t *ctx){
    AstNode_t *decl_node = ast_new_node(AST_DECL, ctx->token.pos_x, ctx->token.pos_y);
 
    if (ctx->token.type == T_VAL){
