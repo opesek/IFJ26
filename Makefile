@@ -6,7 +6,7 @@ CFLAGS += $(INC_FLAGS)
 
 TARGET := ifj
 
-.PHONY: all clean debug-clean run parser-tests codegen-test lexer-tests
+.PHONY: all clean debug-clean run parser-tests codegen-test lexer-tests expression-test
 
 #
 #	Main build
@@ -53,6 +53,8 @@ debug-clean:
 run: $(TARGET)
 	./$(TARGET)
 
+
+
 # =============================
 #	   Parser test build
 # =============================
@@ -81,6 +83,38 @@ $(PARSER_TEST_DIR)%.o: %.c
 
 parser-tests: $(PARSER_TEST_TARGET)
 
+
+
+# ===============================
+#     EXPRESSION TEST RULES
+# ===============================
+
+# lexer.c is left out on purpose: the tests define their own mock get_token()
+EXPR_TEST_SRC_FILES :=
+EXPR_TEST_SRC_FILES += $(wildcard src/common/*.c)
+EXPR_TEST_SRC_FILES += src/parser/ast.c
+EXPR_TEST_SRC_FILES += src/parser/expression.c
+
+EXPR_TEST_FILES := tests/parser/test_expr.c
+
+EXPR_TEST_TARGETS := $(patsubst tests/parser/%.c, debug/parser/%, $(EXPR_TEST_FILES))
+
+expression-test: $(EXPR_TEST_TARGETS)
+	@echo "==========================="
+	@echo "Running expression tests..."
+	@echo "==========================="
+	@for test in $(EXPR_TEST_TARGETS); do \
+		echo "Running $$test"; \
+		./$$test || exit 1; \
+	done
+	@printf "\nAll expression tests passed.\n\n"
+
+debug/parser/%: tests/parser/%.c $(EXPR_TEST_SRC_FILES)
+	@mkdir -p debug/parser
+	$(CC) $(CFLAGS) $< $(EXPR_TEST_SRC_FILES) -o $@
+
+
+
 # ===============================
 #      CODEGEN TEST RULES
 # ===============================
@@ -92,7 +126,7 @@ CG_TEST_SRC_FILES += src/codegen/codegen.c
 
 CG_TEST_FILES := $(wildcard tests/codegen/*.c)
 
-CG_TEST_TARGETS := $(patsubst tests/codegen/%.c, build/%, $(CG_TEST_FILES))
+CG_TEST_TARGETS := $(patsubst tests/codegen/%.c, debug/codegen/%, $(CG_TEST_FILES))
 
 codegen-test: $(CG_TEST_TARGETS)
 	@echo "========================"
@@ -104,9 +138,11 @@ codegen-test: $(CG_TEST_TARGETS)
 	done
 	@printf "\nAll codegen tests done.\n\n"
 
-build/%: tests/codegen/%.c $(CG_TEST_SRC_FILES)
-	@mkdir -p build
+debug/codegen/%: tests/codegen/%.c $(CG_TEST_SRC_FILES)
+	@mkdir -p debug/codegen
 	$(CC) $(CFLAGS) $< $(CG_TEST_SRC_FILES) -o $@
+
+
 
 # =============================
 #	   Lexer test build
