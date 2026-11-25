@@ -285,6 +285,20 @@ static AstNode_t *parse_function_call(parser_context_t *ctx){
    return func_node;
 }
 
+// Verejna funkce pro expression
+AstNode_t *parse_function_call_wrap(Token_t *token) {
+   parser_context_t local_ctx = {0};
+   local_ctx.token = *token;      // T_ID uz prislo z expression.c
+   local_ctx.can_change = false;  // parse_function_call pouzije toto T_ID
+
+   AstNode_t *call_node = parse_function_call(&local_ctx);
+
+   // Preskocime ')' a nechame ho pracovat
+   // get_token(token); Expression to poresi
+
+   return call_node;
+}
+
 static AstNode_t *parse_return(parser_context_t *ctx){
    check_and_consume(T_RETURN, ctx, "expected 'return' keyword");
 
