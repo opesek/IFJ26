@@ -39,7 +39,7 @@ typedef enum { R_ERR, R_LT, R_EQ, R_GT, R_ACC } PrecRel_t;
 // Rows = top terminal on stack, columns = input symbol, R_ERR = syntax error
 #define E_ R_ERR
 static const PrecRel_t prec_table[P_COUNT][P_COUNT] = {
-    //            +     -     *     /     <     <=    >     >=    ==    !=    u-    (     )     i     $
+    //top/in       +     -     *     /     <     <=    >     >=    ==    !=    u-    (     )     i     $
     [P_ADD]    = {R_GT, R_GT, R_LT, R_LT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_GT, R_LT, R_GT},
     [P_SUB]    = {R_GT, R_GT, R_LT, R_LT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_GT, R_LT, R_GT},
     [P_MUL]    = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_GT, R_LT, R_GT},
@@ -77,6 +77,10 @@ typedef struct ExprStack {
 
 // --------- Forward Declarations ------------
 
+bool is_function_call(Token_t* token);
+AstNode_t* parse_function_call_wrap(Token_t* token);
+
+
 static StackItem_t item_term(PrecSym_t sym, TokenType_t op, AstNode_t *leaf);
 static StackItem_t item_nonterm(AstNode_t *node);
 static StackItem_t item_handle(void);
@@ -99,6 +103,7 @@ static ExprStack_t* stack_init(void){
 static void stack_push(ExprStack_t* stack, StackItem_t item){
     if(!stack) return;
     
+    // expand stack if it reaches its capacity
     if(stack->top == stack->cap){
         stack->cap *= 2;
         stack->items = mem_realloc(stack->items, stack->cap * sizeof(StackItem_t));
@@ -130,10 +135,13 @@ static void reduce_stack(ExprStack_t* stack, Token_t* token){
     StackItem_t popped[3];
     size_t n = 0;
 
+    // pop 3 items into temporary array
     while(true){
         StackItem_t item = stack_pop(stack);
+        // break on marker
         if(item.kind == ITEM_HANDLE) break;
         if((item.kind == ITEM_TERM && item.sym == P_DOLLAR) || n == 3){
+            // end of stack or no marker
             error_exit(token->pos_y, token->pos_x, "invalid expression", ERR_SYNTAX);
         }
         popped[n++] = item;
@@ -170,6 +178,15 @@ static void reduce_stack(ExprStack_t* stack, Token_t* token){
         return;
     }
 
+    // E -> ()
+    if(n == 2 && popped[1].kind == ITEM_TERM && popped[1].sym == P_LPAR
+               && popped[0].kind == ITEM_TERM && popped[0].sym == P_RPAR) {
+        AstNode_t* unit = ast_new_node(AST_LIT_UNIT, token->pos_x, token->pos_y);
+        unit->type = DT_UNIT;
+        stack_push(stack, item_nonterm(unit));
+        return;
+    }
+
     error_exit(token->pos_y, token->pos_x, "invalid expression", ERR_SYNTAX);
 
 }
@@ -182,6 +199,7 @@ static size_t get_top_terminal(ExprStack_t* stack){
     error_exit(-1, -1, "no terminal on expression stack", ERR_INTERNAL);
 }
 
+// change current token's type to precedence symbol
 static PrecSym_t token_to_index(Token_t* token){
 
     switch (token->type){
@@ -220,7 +238,7 @@ static StackItem_t item_handle(void) {
 AstNode_t* parse_expression(Token_t* cur_token){
     
     ExprStack_t* stack = stack_init();
-    stack_push(stack, item_term(P_DOLLAR, T_EOF, NULL));
+    stack_push(stack, item_term(P_DOLLAR, T_EOF, NULL)); // push '$' at the start
     size_t paren_depth = 0; // unmatched '(' inside this expression
 
     while(true){
@@ -264,7 +282,7 @@ AstNode_t* parse_expression(Token_t* cur_token){
             reduce_stack(stack, cur_token);
             break;
         case R_ACC:{
-            StackItem_t result = stack->items[stack->top - 1];
+            StackItem_t result = stack->items[stack->top - 1]; // final expression AST
 
             if (result.kind != ITEM_NONTERM)
                 error_exit(cur_token->pos_y, cur_token->pos_x, "expected expression", ERR_SYNTAX);
@@ -280,6 +298,7 @@ AstNode_t* parse_expression(Token_t* cur_token){
         }
     }
 }
+
 
 static AstNode_t* new_id(Token_t* token){
     AstNode_t* node = NULL;
@@ -301,6 +320,14 @@ static AstNode_t* new_id(Token_t* token){
         node->data.literal.str_val = token->val.str_val;
         return node;
     case T_ID:{
+
+        // T_ID is part of function call
+        if(is_function_call(token)){
+            node = parse_function_call_wrap(token);
+            return node;
+        }
+
+        // T_ID is var reference
         node = ast_new_node(AST_VAR_REF, token->pos_x, token->pos_y);
         char *name = mem_alloc(strlen(token->token_string) + 1);
         strcpy(name, token->token_string);
