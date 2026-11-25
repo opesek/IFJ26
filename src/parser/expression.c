@@ -77,6 +77,10 @@ typedef struct ExprStack {
 
 // --------- Forward Declarations ------------
 
+bool is_function_call(Token_t* token);
+AstNode_t* parse_function_call_wrap();
+
+
 static StackItem_t item_term(PrecSym_t sym, TokenType_t op, AstNode_t *leaf);
 static StackItem_t item_nonterm(AstNode_t *node);
 static StackItem_t item_handle(void);
@@ -195,6 +199,7 @@ static size_t get_top_terminal(ExprStack_t* stack){
     error_exit(-1, -1, "no terminal on expression stack", ERR_INTERNAL);
 }
 
+// change current token's type to precedence symbol
 static PrecSym_t token_to_index(Token_t* token){
 
     switch (token->type){
@@ -233,7 +238,7 @@ static StackItem_t item_handle(void) {
 AstNode_t* parse_expression(Token_t* cur_token){
     
     ExprStack_t* stack = stack_init();
-    stack_push(stack, item_term(P_DOLLAR, T_EOF, NULL));
+    stack_push(stack, item_term(P_DOLLAR, T_EOF, NULL)); // push '$' at the start
     size_t paren_depth = 0; // unmatched '(' inside this expression
 
     while(true){
@@ -277,7 +282,7 @@ AstNode_t* parse_expression(Token_t* cur_token){
             reduce_stack(stack, cur_token);
             break;
         case R_ACC:{
-            StackItem_t result = stack->items[stack->top - 1];
+            StackItem_t result = stack->items[stack->top - 1]; // final expression AST
 
             if (result.kind != ITEM_NONTERM)
                 error_exit(cur_token->pos_y, cur_token->pos_x, "expected expression", ERR_SYNTAX);
@@ -293,6 +298,7 @@ AstNode_t* parse_expression(Token_t* cur_token){
         }
     }
 }
+
 
 static AstNode_t* new_id(Token_t* token){
     AstNode_t* node = NULL;
@@ -314,6 +320,14 @@ static AstNode_t* new_id(Token_t* token){
         node->data.literal.str_val = token->val.str_val;
         return node;
     case T_ID:{
+
+        // T_ID is part of function call
+        if(is_function_call(token)){
+            node = parse_function_call_wrap();
+            return node;
+        }
+
+        // T_ID is var reference
         node = ast_new_node(AST_VAR_REF, token->pos_x, token->pos_y);
         char *name = mem_alloc(strlen(token->token_string) + 1);
         strcpy(name, token->token_string);
