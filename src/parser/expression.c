@@ -39,7 +39,7 @@ typedef enum { R_ERR, R_LT, R_EQ, R_GT, R_ACC } PrecRel_t;
 // Rows = top terminal on stack, columns = input symbol, R_ERR = syntax error
 #define E_ R_ERR
 static const PrecRel_t prec_table[P_COUNT][P_COUNT] = {
-    //            +     -     *     /     <     <=    >     >=    ==    !=    u-    (     )     i     $
+    //top/in       +     -     *     /     <     <=    >     >=    ==    !=    u-    (     )     i     $
     [P_ADD]    = {R_GT, R_GT, R_LT, R_LT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_GT, R_LT, R_GT},
     [P_SUB]    = {R_GT, R_GT, R_LT, R_LT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_GT, R_LT, R_GT},
     [P_MUL]    = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_GT, R_LT, R_GT},
@@ -99,6 +99,7 @@ static ExprStack_t* stack_init(void){
 static void stack_push(ExprStack_t* stack, StackItem_t item){
     if(!stack) return;
     
+    // expand stack if it reaches its capacity
     if(stack->top == stack->cap){
         stack->cap *= 2;
         stack->items = mem_realloc(stack->items, stack->cap * sizeof(StackItem_t));
@@ -130,10 +131,13 @@ static void reduce_stack(ExprStack_t* stack, Token_t* token){
     StackItem_t popped[3];
     size_t n = 0;
 
+    // pop 3 items into temporary array
     while(true){
         StackItem_t item = stack_pop(stack);
+        // break on marker
         if(item.kind == ITEM_HANDLE) break;
         if((item.kind == ITEM_TERM && item.sym == P_DOLLAR) || n == 3){
+            // end of stack or no marker
             error_exit(token->pos_y, token->pos_x, "invalid expression", ERR_SYNTAX);
         }
         popped[n++] = item;
@@ -167,6 +171,15 @@ static void reduce_stack(ExprStack_t* stack, Token_t* token){
                && popped[1].kind == ITEM_NONTERM
                && popped[0].kind == ITEM_TERM && popped[0].sym == P_RPAR) {
         stack_push(stack, item_nonterm(popped[1].node));
+        return;
+    }
+
+    // E -> ()
+    if(n == 2 && popped[1].kind == ITEM_TERM && popped[1].sym == P_LPAR
+               && popped[0].kind == ITEM_TERM && popped[0].sym == P_RPAR) {
+        AstNode_t* unit = ast_new_node(AST_LIT_UNIT, token->pos_x, token->pos_y);
+        unit->type = DT_UNIT;
+        stack_push(stack, item_nonterm(unit));
         return;
     }
 
