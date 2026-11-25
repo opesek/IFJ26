@@ -78,7 +78,7 @@ typedef struct ExprStack {
 // --------- Forward Declarations ------------
 
 bool is_function_call(Token_t* token);
-AstNode_t* parse_function_call_wrap();
+AstNode_t* parse_function_call_wrap(Token_t* token);
 
 
 static StackItem_t item_term(PrecSym_t sym, TokenType_t op, AstNode_t *leaf);
@@ -323,7 +323,7 @@ static AstNode_t* new_id(Token_t* token){
 
         // T_ID is part of function call
         if(is_function_call(token)){
-            node = parse_function_call_wrap();
+            node = parse_function_call_wrap(token);
             return node;
         }
 
