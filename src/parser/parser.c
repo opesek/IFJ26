@@ -308,9 +308,13 @@ static AstNode_t *parse_return(parser_context_t *ctx){
 
 static AstNode_t* parse_block(parser_context_t *ctx){
    AstNode_t *block_node = ast_new_node(AST_BLOCK, 0, 0); // position of block doesnt matter
+   bool has_stmt = false; // Pro pripad prazdneho bloku
 
    while (1){
       if (check_consume_or_skip(T_DEDENT, ctx) == OK){
+         if (!has_stmt){
+            error_exit(ctx->token.pos_y, ctx->token.pos_x, "empty block is not allowed", ERR_SYNTAX);
+         }
          return block_node;
       }
 
@@ -326,7 +330,6 @@ static AstNode_t* parse_block(parser_context_t *ctx){
 
          // assignment, function calls or a standalone expression
          case T_ID:{
-            // TODO lexer needs to do this first
             peek_token(&ctx->peek_token);
 
             AstNode_t *node = NULL;
