@@ -87,8 +87,6 @@ DataType_t semantic_type(AstNode_t *param)
    // Parser zatím vytváří parametry jako deklarace.
    if (param->kind == AST_DECL)
    {
-      // TODO: change all to AST_PARAM after parser fix
-
       // Údaje zachováme před přepsáním jiné větve unionu.
       char *name = param->data.decl.name;
       DataType_t type = param->data.decl.decl_type;
@@ -534,11 +532,15 @@ bool semantic_comparison(DataType_t left, DataType_t right)
 // Ověří kompatibilitu typů pro == a !=
 bool semantic_equality(DataType_t left, DataType_t right)
 {
-   if ((semantic_is_numeric(left) && semantic_is_numeric(right)) || (left == right && left != DT_UNKNOWN && right != DT_UNKNOWN))
+   if(left == DT_UNKNOWN || right == DT_UNKNOWN || left == DT_BOOL || right == DT_BOOL){
+      return false;
+   }
+
+   if ((semantic_is_numeric(left) && semantic_is_numeric(right)))
    {
       return true;
    }
-   return false;
+   return left==right;
 }
 // Obali vyraz uzlem pro prevod z Int na Double.
 AstNode_t *semantic_int_to_double(AstNode_t *expression)
@@ -1099,8 +1101,10 @@ void semantic_check_statement(AstNode_t *node, ScopeStack_t *scopes, ScopeStack_
       break;
 
    default:
-      // Ostatní přikazy zpracujeme jako vyrazy
-      semantic_expression(node, scopes, global_func_table);
+      DataType_t type=semantic_expression(node,scopes,global_func_table);
+         if(type ==DT_BOOL ){
+            error_exit(node->y,node->x,"Boolean expression is only allowed in a condition", ERR_SEM_TYPE);
+         }
       break;
    }
 }
