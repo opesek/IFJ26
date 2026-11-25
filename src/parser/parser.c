@@ -137,30 +137,11 @@ static AstNode_t *parse_var_declaration(parser_context_t *ctx){
 
    check_and_consume(T_ID, ctx, "expected identifier after 'val' or 'var'");
 
-   char *decl_name = (char*)mem_alloc(strlen(ctx->token.token_string) + 1);
-   strcpy(decl_name, ctx->token.token_string);
-   decl_node->data.decl.name = decl_name;
+   decl_node->data.decl.name = copy_token_string(ctx->token.token_string);
 
    // Jestli existue [ : typ ], nacteme typ
    if (check_consume_or_skip(T_COL, ctx) == OK){
-      switch (ctx->token.type){
-         case T_INT:
-            decl_node->data.decl.decl_type = DT_INT;
-            break;
-         case T_DOUBLE:
-            decl_node->data.decl.decl_type = DT_DOUBLE;
-            break;
-         case T_STRING:
-            decl_node->data.decl.decl_type = DT_STRING;
-            break;
-         case T_UNIT:
-            decl_node->data.decl.decl_type = DT_UNIT;
-            break;
-         case T_BOOLEAN:
-            decl_node->data.decl.decl_type = DT_BOOL;
-            break;
-         default:
-            error_exit(ctx->token.pos_y, ctx->token.pos_x, "expected type after ':'", ERR_SYNTAX);
+      parse_type(&decl_node->data.decl.decl_type, ctx, "expected type after ':'");
             break;
       }
    } else{
@@ -264,9 +245,7 @@ static AstNode_t *parse_assignment(parser_context_t *ctx){
 
    AstNode_t *asgmt_node = ast_new_node(AST_ASSIGN, ctx->token.pos_x, ctx->token.pos_y);
 
-   char *var_name = (char*)mem_alloc(strlen(ctx->token.token_string) + 1);
-   strcpy(var_name, ctx->token.token_string);
-   asgmt_node->data.assign.name = var_name;
+   asgmt_node->data.assign.name = copy_token_string(ctx->token.token_string);
    
    check_and_consume(T_ASS, ctx, "expected '=' after identifier in assignment");
 
@@ -328,8 +307,7 @@ static AstNode_t *parse_function_call(parser_context_t *ctx){
 
    AstNode_t *func_node = ast_new_node(AST_FUNC_CALL, ctx->token.pos_x, ctx->token.pos_y);
 
-   char *func_name = (char*)mem_alloc(strlen(ctx->token.token_string) + 1);
-   strcpy(func_name, ctx->token.token_string);
+   func_node->data.func_call.func_name = copy_token_string(ctx->token.token_string);
    func_node->data.assign.name = func_name;
 
    parse_func_call_args(&func_node->data.func_call.args, ctx); 
@@ -455,38 +433,14 @@ static void parse_func_args(AstNodeList_t **args_out, parser_context_t *ctx){
       // we set the name and position of the parameter
       AstNode_t *var = ast_new_node(AST_DECL, ctx->token.pos_x, ctx->token.pos_y);
       
-      char *var_name = (char*)mem_alloc(strlen(ctx->token.token_string) + 1);
-      strcpy(var_name, ctx->token.token_string);
-      var->data.decl.name = var_name;
+      var->data.decl.name = copy_token_string(ctx->token.token_string);
 
       // also we hardcode immutable state, because parameters are immutable
       var->data.decl.is_mutable = false;
 
       check_and_consume(T_COL, ctx, "expected ':' after parameter name");
 
-      get_token(&ctx->token);
-
-      // TODO uknown type and any type
-      switch (ctx->token.type){
-         case T_INT:
-            var->data.decl.decl_type = DT_INT;
-            break;
-         case T_DOUBLE:
-            var->data.decl.decl_type = DT_DOUBLE;
-            break;
-         case T_STRING:
-            var->data.decl.decl_type = DT_STRING;
-            break;
-         case T_UNIT:
-            var->data.decl.decl_type = DT_UNIT;
-            break;
-         case T_BOOLEAN:
-            var->data.decl.decl_type = DT_BOOL;
-            break;
-         default:
-            error_exit(ctx->token.pos_y, ctx->token.pos_x, "unknown parameter type", ERR_SYNTAX);
-            break;
-      }
+      parse_type(&var->data.decl.decl_type, ctx, "expected type after ':'");
 
       ast_list_append(args_out, var);
 
@@ -505,35 +459,12 @@ static void parse_function(AstNode_t *out_node, parser_context_t *ctx){
    check_and_consume(T_ID, ctx, "expected function name");
 
    // set the function name
-   char *func_name = (char*)mem_alloc(strlen(ctx->token.token_string) + 1);
-   strcpy(func_name, ctx->token.token_string);
-   out_node->data.function.name = func_name;
+   out_node->data.function.name = copy_token_string(ctx->token.token_string);
 
    parse_func_args(&out_node->data.function.params, ctx);
 
    if (check_consume_or_skip(T_COL, ctx) == OK){
-      get_token(&ctx->token);
-
-      switch (ctx->token.type){
-         case T_INT:
-            out_node->data.function.ret_type = DT_INT;
-            break;
-         case T_DOUBLE:
-            out_node->data.function.ret_type = DT_DOUBLE;
-            break;
-         case T_STRING:
-            out_node->data.function.ret_type = DT_STRING;
-            break;
-         case T_UNIT:
-            out_node->data.function.ret_type = DT_UNIT;
-            break;
-         case T_BOOLEAN:
-            out_node->data.function.ret_type = DT_BOOL;
-            break;
-         default:
-            error_exit(ctx->token.pos_y, ctx->token.pos_x, "unknown return type", ERR_SYNTAX);
-            break;
-      }
+      parse_type(&out_node->data.function.ret_type, ctx, "expected type after ':'");
    } else{
       out_node->data.function.ret_type = DT_UNKNOWN;
    }
@@ -609,9 +540,7 @@ AstNode_t* parse_program(){
    check_and_consume(T_DOT, &ctx, "expected '.'");
    check_and_consume(T_MUL, &ctx, "expected '*'");
 
-
-   char *imprt = (char*)mem_alloc(strlen("ifj26.*") + 1); // null terminator
-   strcpy(imprt, "ifj26.*");
+   char *imprt = copy_token_string("ifj26.*");
 
    check_and_consume(T_EOL, &ctx, "expected end of line");
 
