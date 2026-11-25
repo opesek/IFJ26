@@ -35,6 +35,23 @@ static char *builtin_keywords[] = {
 
 #define BUILTIN_KEYWORDS_LEN (sizeof(builtin_keywords)/sizeof(builtin_keywords[0]))
 
+// Pomocna funkce na zkopirovani tokenu z src
+static char *copy_token_string(char *src){
+   char *dst = (char*)mem_alloc(strlen(src) + 1);
+   strcpy(dst, src);
+   return dst;
+}
+
+// Verejna funkce pro expression a pro me, nacte dalsi token do pameti
+bool is_function_call(Token_t *token){
+   if (token->type != T_ID) {
+      return false;
+   }
+   Token_t peek;
+   peek_token(&peek);
+   return peek.type == T_LPAR;
+}
+
 // Zkontroluje bud novy nebo stary token a jestli hodnota sedi vrati OK a dovoly zmenit token
 static int check_consume_or_skip(TokenType_t token_type, parser_context_t *ctx){
    if (ctx->can_change){
