@@ -195,11 +195,11 @@ static char *move_cursor(char *cursor){
 
 // Pomocna funkce co preskoci vsechny znaky ktere se maji preskocit, popripade se vrati zpatky o jeden znak pokud je to potreba
 static bool is_whitespace(char c) {
+    if (lexer_state.first_token_on_line)
+        return (c == ' ' || c == '\r' || c == '\n');
+
     if (lexer_state.paren_depth > 0)
         return (c == ' ' || c == '\t' || c == '\r' || c == '\n');
-
-    if (lexer_state.first_token_on_line)
-        return (c == ' ' || c == '\r' || c == '\n'); // TODO muze tam byt \r ?
 
     return (c == ' ' || c == '\t' || c == '\r');
 }
