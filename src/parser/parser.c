@@ -236,7 +236,7 @@ static AstNode_t *parse_assignment(parser_context_t *ctx){
 }
 
 static Builtin_t parse_builtin_type(char *func_name){
-   for (int i = 0; i < BUILTIN_KEYWORDS_LEN; i++){
+   for (int i = 0; i < (int)BUILTIN_KEYWORDS_LEN; i++){
       if (strcmp(func_name, builtin_keywords[i]) == 0){
          return (Builtin_t)(i+1);
       }
