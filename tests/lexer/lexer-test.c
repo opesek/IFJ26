@@ -121,6 +121,11 @@ static const char *type_name(TokenType_t type) {
         case T_COMMA:      return "T_COMMA";
         case T_ASS:        return "T_ASS";
         case T_DOT:        return "T_DOT";
+        case T_AND:        return "T_AND";
+        case T_OR:         return "T_OR";
+        case T_NOT:        return "T_NOT";
+        case T_TRUE:       return "T_TRUE";
+        case T_FALSE:      return "T_FALSE";
         case T_ID:         return "T_ID";
         case T_INTLIT:     return "T_INTLIT";
         case T_DLIT:       return "T_DLIT";
@@ -145,6 +150,8 @@ static bool parse_token_type(const char *name, TokenType_t *out) {
         T_EQ, T_NEQ,
         T_LPAR, T_RPAR, T_COL, T_COMMA,
         T_ASS, T_DOT,
+        T_AND, T_OR, T_NOT,
+        T_TRUE, T_FALSE,
         T_ID,
         T_INTLIT, T_DLIT, T_STRLIT, T_ULIT,
         T_EOL, T_EOF, T_INDENT, T_DEDENT
