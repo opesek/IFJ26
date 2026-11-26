@@ -1,0 +1,9 @@
+val u: Unit = ()
+u = ()
+print(())
+return ()
+if x < 5 then
+  print("malo")
+else
+  ()
+(()).toString

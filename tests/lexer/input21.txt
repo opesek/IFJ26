@@ -1,0 +1,8 @@
+a+b-c*d/e
+a<=b>=c<d>e==f!=g
+a==b&&c!=d||!e
+x=-5
+1+-2
+((a)+(b))
+def f(a:Int,b:Int):Int=a+b
+import ifj26.*

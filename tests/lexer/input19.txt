@@ -1,0 +1,6 @@
+val a = 1; val b = 2; a + b
+def f(): Unit =
+  var x = 0; x = x + 1; print(x)
+  if a < b then
+    x = 1; x = 2
+  return

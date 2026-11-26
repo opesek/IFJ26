@@ -1,0 +1,7 @@
+"" """""" """a""b"""
+"ahoj\nsvete\t\r\\"
+"uvozovky: \"text\""
+"""prvni radek
+druhy \n radek
+treti "uvnitr" radek"""
+"" + "x"

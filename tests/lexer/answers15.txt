@@ -1,0 +1,23 @@
+T_STRLIT
+
+T_STRLIT
+
+T_STRLIT
+a""b
+T_EOL
+T_STRLIT
+ahoj\nsvete\t\r\\
+T_EOL
+T_STRLIT
+uvozovky: "text"
+T_EOL
+T_STRLIT
+prvni radek\ndruhy \\n radek\ntreti "uvnitr" radek
+T_EOL
+T_STRLIT
+
+T_ADD
+T_STRLIT
+x
+T_EOL
+T_EOF

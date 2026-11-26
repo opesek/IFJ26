@@ -1,0 +1,12 @@
+def soucet(
+    a: Int,
+    b: Double, // komentar za carkou
+
+  ): Double =
+  val r = add(
+      (
+        a + 1
+      ),
+      b,
+    )
+  r

@@ -1,0 +1,20 @@
+import ifj26.*
+def calc(
+    x: Double,
+    strict: Boolean,
+  ): String =
+  val n = x.floor.toInt; val s = (1.2345).toString
+  if strict && n > 0 && "abc".length == 3 then
+    return 5.toString + s
+  else if !strict || false then
+    return """ok
+hotovo"""
+  s
+@main
+def main(): Unit =
+  print(
+    calc(
+      3.75,
+      readBoolean(),
+    ),
+   )
