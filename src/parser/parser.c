@@ -413,16 +413,13 @@ static void parse_func_args(AstNodeList_t **args_out, parser_context_t *ctx){
       check_and_consume(T_ID, ctx, "expected parameter name or a comma");
 
       // we set the name and position of the parameter
-      AstNode_t *var = ast_new_node(AST_DECL, ctx->token.pos_x, ctx->token.pos_y);
+      AstNode_t *var = ast_new_node(AST_PARAM, ctx->token.pos_x, ctx->token.pos_y);
       
-      var->data.decl.name = copy_token_string(ctx->token.token_string);
-
-      // also we hardcode immutable state, because parameters are immutable
-      var->data.decl.is_mutable = false;
+      var->data.param.name = copy_token_string(ctx->token.token_string);
 
       check_and_consume(T_COL, ctx, "expected ':' after parameter name");
 
-      parse_type(&var->data.decl.decl_type, ctx, "expected type after ':'");
+      parse_type(&var->data.param.param_type, ctx, "expected type after ':'");
 
       ast_list_append(args_out, var);
 
