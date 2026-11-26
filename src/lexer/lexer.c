@@ -530,7 +530,9 @@ static void scan_digit(Token_t *token){
                     populate_token(token, token_type, lexer_state.start_pos_x, lexer_state.start_pos_y);
                     return;
                 }*/
-            } // break; todo vymyslet at si neztezuje compiler
+
+                __attribute__((fallthrough));
+            }
             case S_ZERO:{
                 if ((is_op_char(*cur_token) || is_whitespace(*cur_token) || is_comment(cur_token) || *cur_token == ';' || \
                     *cur_token == '\0' || *cur_token == '\n') && *cur_token != '(' && *cur_token != ':'){ // Tyto dva operatory z is_op_char nechceme
