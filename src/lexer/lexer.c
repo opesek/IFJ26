@@ -195,6 +195,11 @@ static char *move_cursor(char *cursor){
     return ++cursor;
 }
 
+// Pomocna funkce na zjisteni zda tecka za cislem zacina pristup ke clenu (napr. 5.toString, 3.14.floor)
+static bool is_dot_call(const char *cur) {
+    return *cur == '.' && (isalpha((unsigned char)(*(cur+1))) || *(cur+1) == '_');
+}
+
 // Pomocna funkce co preskoci vsechny znaky ktere se maji preskocit, popripade se vrati zpatky o jeden znak pokud je to potreba
 static bool is_whitespace(char c) {
     if (lexer_state.first_token_on_line)
@@ -557,7 +562,7 @@ static void scan_digit(Token_t *token){
             }
             case S_ZERO:{
                 if ((is_op_char(*cur_token) || is_whitespace(*cur_token) || is_comment(cur_token) || *cur_token == ';' || \
-                    *cur_token == '\0' || *cur_token == '\n') && *cur_token != '(' && *cur_token != ':'){ // Tyto dva operatory z is_op_char nechceme
+                    *cur_token == '\0' || *cur_token == '\n' || is_dot_call(cur_token)) && *cur_token != '(' && *cur_token != ':'){ // Tyto dva operatory z is_op_char nechceme
                     lexer_state.cursor = cur_token;
                     build_number(lexer_state.token_start, lexer_state.cursor, token_type, token);
                     populate_token(token, token_type, lexer_state.start_pos_x, lexer_state.start_pos_y);
@@ -590,7 +595,7 @@ static void scan_digit(Token_t *token){
             } break;
             case S_FRAC:{
                 if ((is_op_char(*cur_token) || is_whitespace(*cur_token) || is_comment(cur_token) || *cur_token == ';' || \
-                    *cur_token == '\0' || *cur_token == '\n') && *cur_token != '(' && *cur_token != ':'){ // Tyto dva operatory z is_op_char nechceme
+                    *cur_token == '\0' || *cur_token == '\n' || is_dot_call(cur_token)) && *cur_token != '(' && *cur_token != ':'){ // Tyto dva operatory z is_op_char nechceme
                     lexer_state.cursor = cur_token;
                     build_number(lexer_state.token_start, lexer_state.cursor, token_type, token);
                     populate_token(token, token_type, lexer_state.start_pos_x, lexer_state.start_pos_y);
@@ -624,7 +629,7 @@ static void scan_digit(Token_t *token){
             }break;
             case S_EXP:{
                 if ((is_op_char(*cur_token) || is_whitespace(*cur_token) || is_comment(cur_token) || *cur_token == ';' || \
-                    *cur_token == '\0' || *cur_token == '\n') && *cur_token != '(' && *cur_token != ':'){ // Tyto dva operatory z is_op_char nechceme
+                    *cur_token == '\0' || *cur_token == '\n' || is_dot_call(cur_token)) && *cur_token != '(' && *cur_token != ':'){ // Tyto dva operatory z is_op_char nechceme
                     lexer_state.cursor = cur_token;
                     build_number(lexer_state.token_start, lexer_state.cursor, token_type, token);
                     populate_token(token, token_type, lexer_state.start_pos_x, lexer_state.start_pos_y);
