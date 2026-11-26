@@ -121,4 +121,5 @@ simple raw
 T_EOL
 T_STRLIT
 posledni\n
+T_EOL
 T_EOF

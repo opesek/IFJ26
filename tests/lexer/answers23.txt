@@ -1,0 +1,44 @@
+T_ID _a
+T_ID __
+T_ID ___1
+T_ID _0
+T_ID a_1_b_2
+T_EOL
+T_ID def_
+T_ID _def
+T_ID if1
+T_ID else_if
+T_ID Boolean1
+T_ID true_
+T_ID _false
+T_EOL
+T_ID main
+T_ID Main
+T_ID MAIN
+T_EOL
+T_MAIN
+T_EOL
+T_MAIN
+T_DEF
+T_ID entry
+T_LPAR
+T_RPAR
+T_COL
+T_UNIT
+T_ASS
+T_LPAR
+T_RPAR
+T_EOL
+T_MAIN
+T_EOL
+T_DEF
+T_ID entry2
+T_LPAR
+T_RPAR
+T_COL
+T_UNIT
+T_ASS
+T_LPAR
+T_RPAR
+T_EOL
+T_EOF
