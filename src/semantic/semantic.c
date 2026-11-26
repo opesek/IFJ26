@@ -13,7 +13,6 @@
  *
  */
 
-
 #include "semantic.h"
 #include "symtable.h"
 #include "ifj_error.h"
@@ -65,6 +64,10 @@ void semantic_check_function(AstNode_t *node, ScopeStack_t *scopes, ScopeStack_t
 void semantic_check_statements(AstNodeList_t *current, ScopeStack_t *scopes, ScopeStack_t *global_func_table, DataType_t return_type);
 void semantic_check_statement(AstNode_t *node, ScopeStack_t *scopes, ScopeStack_t *global_func_table, DataType_t return_type);
 
+//
+// Parametry a registrace funkcí
+//
+
 // Projde seznam parametrů a vratí jejich počet
 size_t semantic_parametr_count(AstNodeList_t *params)
 {
@@ -87,8 +90,6 @@ DataType_t semantic_type(AstNode_t *param)
    // Parser zatím vytváří parametry jako deklarace.
    if (param->kind == AST_DECL)
    {
-      // TODO: change all to AST_PARAM after parser fix
-
       // Údaje zachováme před přepsáním jiné větve unionu.
       char *name = param->data.decl.name;
       DataType_t type = param->data.decl.decl_type;
@@ -107,12 +108,6 @@ DataType_t semantic_type(AstNode_t *param)
    if (param->data.param.name == NULL)
    {
       error_exit(param->y, param->x, "parameter name is missing", ERR_INTERNAL);
-   }
-
-   // Parametry typu Boolean patří do rozšíření BOOLTHEN.
-   if (param->data.param.param_type == DT_BOOL)
-   {
-      error_exit(param->y, param->x, "Boolean parameters require BOOLTHEN", ERR_SEM_TYPE);
    }
 
    // Uživatelský parametr musí mít konkrétní deklarovaný typ
@@ -157,6 +152,7 @@ static void semantic_register_builtin(
 }
 
 // Zaregistruje signatury povinných vestavěných funkcí
+// Zaregistruje povinné vestavěné funkce a readBoolean z BOOLTHEN
 static void semantic_register_builtins(ScopeStack_t *table)
 {
    const DataType_t any_param[] = {DT_ANY};
@@ -176,6 +172,7 @@ static void semantic_register_builtins(ScopeStack_t *table)
    semantic_register_builtin(table, "subStr", DT_STRING, 3, substr_params);
    semantic_register_builtin(table, "chr", DT_STRING, 1, int_param);
    semantic_register_builtin(table, "toInt", DT_INT, 1, double_param);
+   semantic_register_builtin(table, "readBoolean", DT_BOOL, 0, NULL);
 }
 static void semantic_register_functions(AstNodeList_t *functions, ScopeStack_t *table)
 {
@@ -193,10 +190,6 @@ static void semantic_register_functions(AstNodeList_t *functions, ScopeStack_t *
       if (function->kind != AST_FUNCTION)
       {
          error_exit(function->y, function->x, "expected function node", ERR_INTERNAL);
-      }
-      if (function->data.function.ret_type == DT_BOOL)
-      {
-         error_exit(function->y, function->x, "Boolean return types require BOOLTHEN", ERR_SEM_TYPE);
       }
 
       // Ziskani a kontrola jmena
@@ -241,7 +234,7 @@ static void semantic_register_functions(AstNodeList_t *functions, ScopeStack_t *
 }
 
 // Overi existenci funkce @main
-AstNode_t* semantic_check_main(AstNodeList_t *function)
+AstNode_t *semantic_check_main(AstNodeList_t *function)
 {
    size_t main_count = 0;
    AstNode_t *main_func = NULL;
@@ -275,6 +268,10 @@ AstNode_t* semantic_check_main(AstNodeList_t *function)
    }
    return main_func;
 }
+
+//
+// Pomocné záznamy funkcí a kontrola rekurze
+//
 
 // Připraví počáteční stav všech již registrovaných funkcí
 static void semantic_init_function_states(AstNodeList_t *functions)
@@ -378,6 +375,10 @@ static void semantic_check_recursion(void)
    }
 }
 
+//
+// Hlavní průchod sémantické analýzy
+//
+
 // Zaregistruje funkce, zkontroluje jejich těla a ověří vstupní funkci
 void semantic_analyze(AstNode_t *program_root)
 {
@@ -398,7 +399,7 @@ void semantic_analyze(AstNode_t *program_root)
    semantic_register_builtins(global_func_table);
    semantic_register_functions(program_root->data.program.funcs, global_func_table);
 
-   AstNode_t* main_func = semantic_check_main(program_root->data.program.funcs);
+   AstNode_t *main_func = semantic_check_main(program_root->data.program.funcs);
    semantic_init_function_states(program_root->data.program.funcs);
 
    ScopeStack_t *scopes = scopestack_init();
@@ -409,7 +410,6 @@ void semantic_analyze(AstNode_t *program_root)
       semantic_check_function(current->node, scopes, global_func_table);
       current = current->next;
    }
-
 
    semantic_check_recursion();
 
@@ -422,6 +422,10 @@ void semantic_analyze(AstNode_t *program_root)
    scopestack_free(scopes);
    scopestack_free(global_func_table);
 }
+
+//
+// Datové typy kompatibilita a implicitní konverze
+//
 
 // Vrati typ literalu
 static DataType_t semantic_AST_to_sem_type(AstNode_t *node)
@@ -444,6 +448,8 @@ static DataType_t semantic_AST_to_sem_type(AstNode_t *node)
 
    case AST_LIT_UNIT:
       return DT_UNIT;
+   case AST_LIT_BOOL:
+      return DT_BOOL;
 
    default:
       error_exit(node->y, -1, "expected literal", ERR_INTERNAL);
@@ -451,7 +457,7 @@ static DataType_t semantic_AST_to_sem_type(AstNode_t *node)
    }
 }
 
-// Overi, zda lze typ source priradit do typu target| int->double
+// Ověří kompatibilitu přiřazení včetně převodu Int na Double
 bool semantic_can_assign(DataType_t target, DataType_t source)
 {
    if (target == DT_UNKNOWN || source == DT_UNKNOWN)
@@ -473,7 +479,7 @@ bool semantic_can_assign(DataType_t target, DataType_t source)
       return false;
    }
 }
-// Zjisti zda je typ ciselny
+// Zjisti zda je typ čiselny
 bool semantic_is_numeric(DataType_t target)
 {
    if (target == DT_INT || target == DT_DOUBLE)
@@ -534,11 +540,16 @@ bool semantic_comparison(DataType_t left, DataType_t right)
 // Ověří kompatibilitu typů pro == a !=
 bool semantic_equality(DataType_t left, DataType_t right)
 {
-   if ((semantic_is_numeric(left) && semantic_is_numeric(right)) || (left == right && left != DT_UNKNOWN && right != DT_UNKNOWN))
+   if (left == DT_UNKNOWN || right == DT_UNKNOWN)
+   {
+      return false;
+   }
+
+   if ((semantic_is_numeric(left) && semantic_is_numeric(right)))
    {
       return true;
    }
-   return false;
+   return left == right;
 }
 // Obali vyraz uzlem pro prevod z Int na Double.
 AstNode_t *semantic_int_to_double(AstNode_t *expression)
@@ -549,6 +560,10 @@ AstNode_t *semantic_int_to_double(AstNode_t *expression)
    conversion->data.conv.operand = expression;
    return conversion;
 }
+
+//
+// Binární a unární operátory
+//
 
 // Zjistí typy obou operandu a podle operatoru určí typ vysledku
 DataType_t semantic_check_binary(AstNode_t *node, ScopeStack_t *scopes, ScopeStack_t *global_func_table)
@@ -573,7 +588,7 @@ DataType_t semantic_check_binary(AstNode_t *node, ScopeStack_t *scopes, ScopeSta
    switch (node->data.expr.op)
    {
    case T_ADD:
-      result = semantic_plus_type(left_type, right_type); 
+      result = semantic_plus_type(left_type, right_type);
       if (result == DT_UNKNOWN)
       {
          error_exit(node->y, node->x, "uncompatible types for addition", ERR_SEM_TYPE);
@@ -599,7 +614,7 @@ DataType_t semantic_check_binary(AstNode_t *node, ScopeStack_t *scopes, ScopeSta
          error_exit(node->y, node->x, "types are uncomparable", ERR_SEM_TYPE);
       }
       return DT_BOOL;
-   
+
    case T_EQ:
    case T_NEQ:
       if (!semantic_equality(left_type, right_type))
@@ -608,12 +623,21 @@ DataType_t semantic_check_binary(AstNode_t *node, ScopeStack_t *scopes, ScopeSta
       }
       return DT_BOOL;
 
+   case T_AND:
+   case T_OR:
+      if (left_type != DT_BOOL || right_type != DT_BOOL)
+      {
+         error_exit(node->y, node->x, "logical operators require Boolean operands", ERR_SEM_TYPE);
+      }
+
+      return DT_BOOL;
+
    default:
       error_exit(node->y, node->x, "unsupported binary operator", ERR_INTERNAL);
       return DT_UNKNOWN;
    }
 }
-// Zjisti typ operandu a zkontroluje unarni operaci minus
+// Zkontroluje typ operandu unárních operátorů +, - a !
 DataType_t semantic_unary_check(AstNode_t *node, ScopeStack_t *scopes, ScopeStack_t *global_func_table)
 {
    if (node == NULL || scopes == NULL || global_func_table == NULL)
@@ -639,7 +663,7 @@ DataType_t semantic_unary_check(AstNode_t *node, ScopeStack_t *scopes, ScopeStac
       return DT_UNKNOWN;
    }
 
-   if (node->data.expr.op != T_SUB && node->data.expr.op != T_ADD)
+   if (node->data.expr.op != T_SUB && node->data.expr.op != T_ADD && node->data.expr.op != T_NOT)
    {
       error_exit(node->y, node->x, "unsupported unary operator", ERR_INTERNAL);
       return DT_UNKNOWN;
@@ -651,8 +675,22 @@ DataType_t semantic_unary_check(AstNode_t *node, ScopeStack_t *scopes, ScopeStac
    node->data.expr.left = operand;
    node->data.expr.right = NULL;
 
+   if (node->data.expr.op == T_NOT)
+   {
+      if (operand_type != DT_BOOL)
+      {
+         error_exit(node->y, node->x, "logical negation requires Boolean", ERR_SEM_TYPE);
+      }
+
+      return DT_BOOL;
+   }
+
    return semantic_minus_type(operand_type);
 }
+
+//
+// Odkazy na proměnné, volání funkcí a vyhodnocení typů výrazů
+//
 
 // Vyhleda promennou a vrati jeji typ napr. typ x ve vyrazu x + 1.
 DataType_t semantic_changing_type(AstNode_t *node, ScopeStack_t *scopes)
@@ -684,7 +722,8 @@ static Builtin_t semantic_builtin_type(const char *name)
        {"strLength", BUILTIN_STRLENGTH},
        {"subStr", BUILTIN_SUBSTR},
        {"ord", BUILTIN_ORD},
-       {"chr", BUILTIN_CHR}};
+       {"chr", BUILTIN_CHR},
+       {"readBoolean", BUILTIN_READBOOLEAN}};
 
    size_t count = sizeof(builtins) / sizeof(builtins[0]);
 
@@ -717,7 +756,8 @@ static void semantic_record_function_call(AstNode_t *function)
 
    while (current)
    {
-      if (current->callee == callee) return;
+      if (current->callee == callee)
+         return;
       current = current->next;
    }
 
@@ -772,7 +812,8 @@ DataType_t semantic_function_call(AstNode_t *node, ScopeStack_t *scopes, ScopeSt
       bool compatible = semantic_can_assign(target, source);
       if (target == DT_ANY)
       {
-         compatible = source == DT_INT || source == DT_DOUBLE || source == DT_STRING || source == DT_UNIT;
+         compatible = source == DT_INT || source == DT_DOUBLE || source == DT_STRING ||
+                      source == DT_UNIT || source == DT_BOOL;
       }
 
       if (!compatible)
@@ -839,6 +880,7 @@ DataType_t semantic_expression(AstNode_t *node, ScopeStack_t *scopes, ScopeStack
    case AST_LIT_DOUBLE:
    case AST_LIT_STRING:
    case AST_LIT_UNIT:
+   case AST_LIT_BOOL:
       node->type = semantic_AST_to_sem_type(node);
       return node->type;
    case AST_BIN_OP:
@@ -860,6 +902,10 @@ DataType_t semantic_expression(AstNode_t *node, ScopeStack_t *scopes, ScopeStack
    }
 }
 
+//
+// Deklarace a přiřazení proměnných
+//
+
 // Vytvoří jedinečné jméno proměnné pro generátor kódu
 static char *semantic_create_codegen_name(void)
 {
@@ -878,6 +924,7 @@ static char *semantic_create_codegen_name(void)
    return name;
 }
 
+// Zkontroluje inicializaci určí typ proměnné a vloží ji do aktuálního rozsahu
 void semantic_check_declaration(AstNode_t *node, ScopeStack_t *scopes, ScopeStack_t *global_func_table)
 {
    if (node->data.decl.name == NULL)
@@ -894,13 +941,6 @@ void semantic_check_declaration(AstNode_t *node, ScopeStack_t *scopes, ScopeStac
    if (source == DT_UNKNOWN)
    {
       error_exit(node->y, node->x, "cannot determine initializer type", ERR_SEM_TYPE);
-      return;
-   }
-
-   // V povinném základu lze Boolean použít pouze v podmíne
-   if (source == DT_BOOL || target == DT_BOOL)
-   {
-      error_exit(node->y, node->x, "Boolean variables require BOOLTHEN", ERR_SEM_TYPE);
       return;
    }
 
@@ -968,6 +1008,10 @@ void semantic_check_variable_assignment(AstNode_t *node, ScopeStack_t *scopes, S
    return;
 }
 
+//
+// Příkazy, bloky a řízení toku
+//
+
 // Postupne zkontroluje prikazy v seznamu, rozsah uz musi existovat
 void semantic_check_statements(AstNodeList_t *current, ScopeStack_t *scopes, ScopeStack_t *global_func_table, DataType_t return_type)
 {
@@ -978,6 +1022,7 @@ void semantic_check_statements(AstNodeList_t *current, ScopeStack_t *scopes, Sco
    }
 }
 
+// Vytvoří lokální rozsah zkontroluje příkazy bloku a rozsah následně odstraní
 void semantic_check_block(AstNode_t *node, ScopeStack_t *scopes, ScopeStack_t *global_func_table, DataType_t return_type)
 {
    if (!node || !scopes)
@@ -1006,6 +1051,16 @@ void semantic_if_check(AstNode_t *node, ScopeStack_t *scopes, ScopeStack_t *glob
 
    if (node->data.if_stmt.else_block)
    {
+      AstNode_t *else_node = node->data.if_stmt.else_block;
+
+      if (else_node->kind == AST_IF)
+      {
+         AstNode_t *block = ast_new_node(AST_BLOCK, else_node->x, else_node->y);
+
+         ast_list_append(&block->data.block.statements, else_node);
+         node->data.if_stmt.else_block = block;
+      }
+
       semantic_check_block(node->data.if_stmt.else_block, scopes, global_func_table, return_type);
    }
 }
@@ -1048,11 +1103,6 @@ void semantic_check_return(AstNode_t *node, ScopeStack_t *scopes, ScopeStack_t *
       return;
    }
    DataType_t source = semantic_expression(expression, scopes, global_func_table);
-
-   if (source == DT_BOOL)
-   {
-      error_exit(node->y, node->x, "Nelze vracet hodnotu typu Boolean", ERR_SEM_TYPE);
-   }
 
    if (return_type == DT_UNIT) // U funkce s explicitnim typem Unit se hodnota zahodi
    {
@@ -1099,11 +1149,14 @@ void semantic_check_statement(AstNode_t *node, ScopeStack_t *scopes, ScopeStack_
       break;
 
    default:
-      // Ostatní přikazy zpracujeme jako vyrazy
       semantic_expression(node, scopes, global_func_table);
       break;
    }
 }
+
+//
+// Parametry v lokálním rozsahu a návratové cesty funkcí
+//
 
 // Vloží parametry funkce do aktuálního rozsahu jako neměnitelné proměnné
 static void semantic_register_parameters(AstNodeList_t *params, ScopeStack_t *scopes)
@@ -1232,7 +1285,7 @@ static bool semantic_has_unit_result(AstNode_t *node)
 {
    if (node == NULL)
    {
-      return false;
+      return true;
    }
 
    if (node->kind == AST_IF)
@@ -1362,9 +1415,6 @@ void semantic_check_function(AstNode_t *node, ScopeStack_t *scopes, ScopeStack_t
       DataType_t result_type = semantic_block_result(body, &last);
       DataType_t target = node->data.function.ret_type;
 
-      if (result_type == DT_BOOL)
-         error_exit(node->y, node->x, "boolean return types require BOOLTHEN", ERR_SEM_TYPE);
-
       if (last != NULL && last->node->kind == AST_IF)
       {
          if (target == DT_UNKNOWN)
@@ -1373,12 +1423,14 @@ void semantic_check_function(AstNode_t *node, ScopeStack_t *scopes, ScopeStack_t
                error_exit(last->node->y, last->node->x, "final if requires Unit results in all branches", ERR_SEM_TYPE);
             result_type = DT_UNIT;
          }
-         else if (target != DT_UNIT) // moved up: previously unreachable
+         else if (target != DT_UNIT)
             error_exit(last->node->y, last->node->x, "final if requires returns in all branches", ERR_SEM_TYPE);
       }
 
       if (result_type == DT_UNKNOWN && target != DT_UNIT)
+      {
          error_exit(node->y, node->x, "cannot determine function result type", ERR_SEM_TYPE);
+      }
 
       if (target == DT_UNKNOWN) // result_type is known here
       {
