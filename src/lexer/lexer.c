@@ -331,6 +331,9 @@ static char *clear_whitespaces(char *cursor){
                     }
                 }
 
+                if (do_eol)
+                    lexer_state.first_token_on_line = false;
+
                 if (lexer_state.multiline_comment) {
                     lexer_state.multiline_comment = false;
                     while (*cursor == ' ' || *cursor == '\t' || *cursor == '\r') {
@@ -346,8 +349,6 @@ static char *clear_whitespaces(char *cursor){
                 }
 
                 state = S_WHITE;
-                if (do_eol)
-                    lexer_state.first_token_on_line = false;
                 continue;
             } break;
         }
