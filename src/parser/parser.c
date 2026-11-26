@@ -128,6 +128,30 @@ static void parse_type(DataType_t *type, parser_context_t *ctx, char* msg){
    }
 }
 
+// Pomocna funkce na zjisteni jestli po carce nasleduje dalsi item, nebo ne
+// Pokud ano vrati true a nacteny token
+// Pokud ne, tak vrati false a zkonzumuje zavorku
+static bool has_next_item(parser_context_t *ctx){
+   if (check_consume_or_skip(T_COMMA, ctx) == OK) {
+      int comma_y = ctx->token.pos_y;
+
+      // Po carce zkontrolujeme, jestli neni koncova carka pred ')' na novem radku
+      if (check_consume_or_skip(T_RPAR, ctx) == OK) {
+         if (ctx->token.pos_y > comma_y) {
+            return false; // platna koncova carka, ')' je zkonzumovana
+         }
+         error_exit(ctx->token.pos_y, ctx->token.pos_x,
+                    "trailing comma requires newline before ')'", ERR_SYNTAX);
+      }
+      
+      // Nebyla zavorka, takze vracime nacteny token
+      return true;
+   }
+
+   check_and_consume(T_RPAR, ctx, "expected ',' or ')' in list");
+   return false;
+}
+
 static AstNode_t *parse_var_declaration(parser_context_t *ctx){
    AstNode_t *decl_node = ast_new_node(AST_DECL, ctx->token.pos_x, ctx->token.pos_y);
 
@@ -255,22 +279,11 @@ static void parse_func_call_args(AstNodeList_t **args_out, parser_context_t *ctx
    if( check_consume_or_skip(T_RPAR, ctx) == OK){
       return;
    }
-   while (1){
-      AstNode_t *expr = parse_expression(&ctx->token);
 
+   do {
+      AstNode_t *expr = parse_expression_wrap(ctx);
       ast_list_append(args_out, expr);
-
-      // Expression neprecetlo posledni token, diky tomu muzeme jenom zkontrolova takto
-      if (ctx->token.type == T_RPAR){
-         check_and_consume(T_RPAR, ctx, "expected ')' after function arguments");
-         break;
-      } else if (ctx->token.type != T_COMMA){
-         error_exit(ctx->token.pos_y, ctx->token.pos_x, "expected ',' or ')' after function argument", ERR_SYNTAX);
-      }
-
-      // Jestli jsme se dostali az sem, tak je aktualne nactena T_COMMA a musime nacist dalsi
-      get_token(&ctx->token); 
-   }
+   } while (has_next_item(ctx));
 }
 
 static AstNode_t *parse_function_call(parser_context_t *ctx){
@@ -358,14 +371,6 @@ static AstNode_t* parse_block(parser_context_t *ctx){
 
                check_and_consume(T_EOL, ctx, "expected end of line");
             }
-            
-            
-            /*else if (ctx->peek_token.type == T_LPAR){
-               node = parse_function_call(ctx);
-               check_and_consume(T_EOL, ctx, "expected end of line");  // TODO muze byt expression
-            } else {
-               node = parse_standalone_expression(ctx);
-            }*/
 
             ast_list_append(&block_node->data.block.statements, node);
          } break;
@@ -413,29 +418,18 @@ static void parse_func_args(AstNodeList_t **args_out, parser_context_t *ctx){
    if (check_consume_or_skip(T_RPAR, ctx) == OK){
       return;
    }
-   while (1){
-      check_and_consume(T_ID, ctx, "expected parameter name or a comma");
+   
+   do {
+      check_and_consume(T_ID, ctx, "expected parameter name");
 
-      // we set the name and position of the parameter
       AstNode_t *var = ast_new_node(AST_PARAM, ctx->token.pos_x, ctx->token.pos_y);
-      
       var->data.param.name = copy_token_string(ctx->token.token_string);
 
       check_and_consume(T_COL, ctx, "expected ':' after parameter name");
-
       parse_type(&var->data.param.param_type, ctx, "expected type after ':'");
 
       ast_list_append(args_out, var);
-
-      // if comma exists, we go on
-      if (check_consume_or_skip(T_COMMA, ctx) == OK){
-         continue;
-      } else{
-         // if we dont have a comma, we expect a right paren
-         check_and_consume(T_RPAR, ctx, "expected ')' after function parameters");
-         return;
-      }
-   }
+   } while (has_next_item(ctx));
 }
 
 static void parse_function(AstNode_t *out_node, parser_context_t *ctx){
