@@ -30,7 +30,7 @@ typedef struct {
 static char *builtin_keywords[] = {
     "print", "readLine", "readInt", "readDouble",
     "toStr", "toInt", "strLength", "substr",
-    "ord", "chr",
+    "ord", "chr", "readBoolean"
 };
 
 #define BUILTIN_KEYWORDS_LEN (sizeof(builtin_keywords)/sizeof(builtin_keywords[0]))
