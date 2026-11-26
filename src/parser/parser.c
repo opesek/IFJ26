@@ -1,11 +1,11 @@
 /**
  * 
- * File: parser.c
- * Author: Matyáš Vrňák
- * Reviewer: Adam Frýdek, Ondřej Pešek, Július Kundrát
- * Date: 06.10.26
+ * Soubor: parser.c
+ * Autor: Matyáš Vrňák
+ * Revizori: Adam Frýdek, Ondřej Pešek, Július Kundrát
+ * Datum: 06.10.26
  * 
- * Description: Syntaktický analyzátor (parser) založený na rekurzivním sestupu. Postupně čte tokeny
+ * Popis: Syntaktický analyzátor (parser) založený na rekurzivním sestupu. Postupně čte tokeny
  * z lexeru, kontroluje syntaxi programu (import, definice funkcí, bloky, deklarace, přiřazení, if, while,
  * return a volání funkcí) a sestavuje z něj abstraktní syntaktický strom (AST). Zpracování výrazů
  * předává precedenčnímu parseru "expression.c".
@@ -74,7 +74,7 @@ static int check_consume_or_skip(TokenType_t token_type, parser_context_t *ctx){
 // Nacte a zkontroluje token, jestli sedi projde, jestli ne vyhodi chybu a skonci program
 static void check_and_consume(TokenType_t token_type, parser_context_t *ctx, char* msg){
 
-   // if we've already read a token with consume_or_skip and the token didnt match, we reuse the same
+   // Jestli jsme uz nacetli token s consume_or_skip a nesedel, je nacteny v pameti
    if (ctx->can_change){
       get_token(&ctx->token);
    }
@@ -186,7 +186,7 @@ static AstNode_t *parse_var_declaration(parser_context_t *ctx){
    return decl_node;
 }
 
-static AstNode_t* parse_block(parser_context_t *ctx); // Forward declaration
+static AstNode_t* parse_block(parser_context_t *ctx); // Deklarace
 static AstNode_t* parse_if_statement(parser_context_t *ctx){
    check_and_consume(T_IF, ctx, "expected 'if' keyword");
 
@@ -282,7 +282,7 @@ static Builtin_t parse_builtin_type(char *func_name){
 }
 
 static void parse_func_call_args(AstNodeList_t **args_out, parser_context_t *ctx){
-   // if we have left par then we loop through parameters until we hit the right one
+   // Jestli mame levou zavorku tak projdeme vsechny parametry dokud netrefime pravou
    check_and_consume(T_LPAR, ctx, "expected '(' after function name");
    if( check_consume_or_skip(T_RPAR, ctx) == OK){
       return;
@@ -346,7 +346,7 @@ static AstNode_t *parse_return(parser_context_t *ctx){
 }
 
 static AstNode_t* parse_block(parser_context_t *ctx){
-   AstNode_t *block_node = ast_new_node(AST_BLOCK, 0, 0); // position of block doesnt matter
+   AstNode_t *block_node = ast_new_node(AST_BLOCK, 0, 0); // pozice bloku je jedno
    bool has_stmt = false; // Pro pripad prazdneho bloku
 
    while (1){
@@ -357,8 +357,7 @@ static AstNode_t* parse_block(parser_context_t *ctx){
          return block_node;
       }
 
-      // TODO is this everything?
-      // We can reuse the token from the context, because if we got here we didnt consume it in the if statement above
+      // Muzeme znovu pouzit token z kontextu, protoze jestli jsme se dostali az sem, tak je nacteny
       switch (ctx->token.type){
          // variable declaration
          case T_VAL:
@@ -367,7 +366,7 @@ static AstNode_t* parse_block(parser_context_t *ctx){
             ast_list_append(&block_node->data.block.statements, decl_node);
          } break;
 
-         // assignment, function calls or a standalone expression
+         // assignment, function calls nebo standalone expression
          case T_ID:{
             peek_token(&ctx->peek_token);
 
@@ -424,7 +423,7 @@ static AstNode_t* parse_block(parser_context_t *ctx){
 }
 
 static void parse_func_args(AstNodeList_t **args_out, parser_context_t *ctx){
-   // if we have left par then we loop through parameters until we hit the right one
+   // Jestli mame levou zavorku, tak budeme loopovat skrz parametry nez dostaneme pravou
    check_and_consume(T_LPAR, ctx, "expected '(' after function name");
    if (check_consume_or_skip(T_RPAR, ctx) == OK){
       return;
@@ -446,7 +445,7 @@ static void parse_func_args(AstNodeList_t **args_out, parser_context_t *ctx){
 static void parse_function(AstNode_t *out_node, parser_context_t *ctx){
    check_and_consume(T_ID, ctx, "expected function name");
 
-   // set the function name
+   // Nastavit jmeno funkce
    out_node->data.function.name = copy_token_string(ctx->token.token_string);
 
    parse_func_args(&out_node->data.function.params, ctx);
@@ -479,7 +478,7 @@ static void parse_function(AstNode_t *out_node, parser_context_t *ctx){
 }
 
 static void parse_top(AstNode_t* program_tree, parser_context_t *ctx){
-   // we loop through the program until lexer doesnt return EOF
+   // Loopujeme programem nez narazime na EOF
    while (1){
       if (check_consume_or_skip(T_EOF, ctx) == OK){
          return;
@@ -494,14 +493,13 @@ static void parse_top(AstNode_t* program_tree, parser_context_t *ctx){
          } break;
          case T_MAIN:{
             check_and_consume(T_MAIN, ctx, "expected 'main' keyword"); // jenom aby jsme vycistili token pro dalsi praci s nim
-            check_consume_or_skip(T_EOL, ctx); // we need to make sure to bypass eol from lexer
-            check_and_consume(T_DEF, ctx, "expected 'def' keyword"); // if main we first need to get rid of def token so we can match the functions
+            check_consume_or_skip(T_EOL, ctx); // Musime preskocit EOL z lexeru
+            check_and_consume(T_DEF, ctx, "expected 'def' keyword"); // Jestli byl main, musime se taky zbavit DEF jak v predchozim case
             AstNode_t *func_node = ast_new_node(AST_FUNCTION, ctx->token.pos_x, ctx->token.pos_y);
             func_node->data.function.is_main = true;
             parse_function(func_node, ctx);
             ast_list_append(&program_tree->data.program.funcs, func_node);
          } break;
-         // TODO rozsireni
          default:{
             error_exit(ctx->token.pos_y, ctx->token.pos_x, "unexpected token", ERR_SYNTAX);
          } break;
@@ -523,7 +521,7 @@ AstNode_t* parse_program(){
 
    parser_init(&ctx, &program_tree);
 
-   // parse the import statement : import ifj26.*
+   // Parsujeme import ifj26.*
    check_and_consume(T_IMPORT, &ctx, "expected import statement");
 
    check_and_consume(T_ID, &ctx, "expected ifj26 statement");
