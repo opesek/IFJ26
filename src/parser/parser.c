@@ -199,16 +199,21 @@ static AstNode_t* parse_if_statement(parser_context_t *ctx){
    check_and_consume(T_INDENT, ctx, "expected indented block");
 
    AstNode_t* if_block = parse_block(ctx);
+   AstNode_t* else_block = NULL;   
 
-   check_and_consume(T_ELSE, ctx, "expected 'else' after if block");
+   peek_token(&ctx->peek_token);
+   if (ctx->peek_token.type == T_ELSE){
+      check_and_consume(T_ELSE, ctx, "expected else keyword");
 
-   check_and_consume(T_EOL, ctx, "expected end of line");
-
-   check_and_consume(T_INDENT, ctx, "expected indented block");
-
-   // TODO rozsireni
-
-   AstNode_t* else_block = parse_block(ctx);
+      peek_token(&ctx->peek_token);
+      if (ctx->peek_token.type == T_IF){
+         else_block = parse_if_statement(ctx);
+      } else {
+         check_and_consume(T_EOL, ctx, "expected end of line");
+         check_and_consume(T_INDENT, ctx, "expected indented block");
+         else_block = parse_block(ctx);
+      }
+   }
 
    AstNode_t *if_node = ast_new_node(AST_IF, pos_x, pos_y);
 
@@ -327,7 +332,7 @@ static AstNode_t *parse_return(parser_context_t *ctx){
    }
 
    // Mame nacteny token z check_consume_or_skip callu z predtim, zavolame rovnout 
-   AstNode_t *return_expr = parse_expression(&ctx->token);
+   AstNode_t *return_expr = parse_expression_wrap(ctx);
 
    ret_node->data.ret_stmt.expr = return_expr;
 
@@ -390,6 +395,9 @@ static AstNode_t* parse_block(parser_context_t *ctx){
             ast_list_append(&block_node->data.block.statements, return_node);
          } break;
 
+         case T_TRUE:
+         case T_FALSE:
+         case T_NOT:
          case T_SUB:
          case T_LPAR:
          case T_DLIT:
