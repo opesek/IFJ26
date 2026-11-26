@@ -104,6 +104,7 @@ static char *token_keywords[] = {
     "(", ")", ":", ",",
     "=", ".",
     "&&", "||", "!",
+    "true", "false",
     
     NULL
 };
@@ -406,6 +407,9 @@ static void populate_token(Token_t* token, TokenType_t token_type, int pos_x, in
     }
 }
 
+
+//    "&&", "||", "!",
+
 // Funkce na urceni operatoru
 static void scan_operator(Token_t* token){
     switch (*lexer_state.cursor){
@@ -442,7 +446,26 @@ static void scan_operator(Token_t* token){
                 lexer_state.cursor = move_cursor(lexer_state.cursor);
                 populate_token(token, T_NEQ, lexer_state.start_pos_x, lexer_state.start_pos_y);
             } else {
-                error_exit(lexer_state.pos_y, lexer_state.pos_x, "'!' is an invalid symbol", ERR_LEXICAL);
+                lexer_state.cursor = move_cursor(lexer_state.cursor);
+                populate_token(token, T_NOT, lexer_state.start_pos_x, lexer_state.start_pos_y);
+            }
+        } break;
+        case '&': {
+            char *next_cur = peek_cursor(lexer_state.cursor);
+            if (*next_cur == '&'){
+                lexer_state.cursor = move_cursor(lexer_state.cursor);
+                populate_token(token, T_AND, lexer_state.start_pos_x, lexer_state.start_pos_y);
+            } else {
+                error_exit(lexer_state.pos_y, lexer_state.pos_x, "'&' is an invalid symbol", ERR_LEXICAL);
+            }
+        } break;
+        case '|': {
+            char *next_cur = peek_cursor(lexer_state.cursor);
+            if (*next_cur == '|'){
+                lexer_state.cursor = move_cursor(lexer_state.cursor);
+                populate_token(token, T_OR, lexer_state.start_pos_x, lexer_state.start_pos_y);
+            } else {
+                error_exit(lexer_state.pos_y, lexer_state.pos_x, "'|' is an invalid symbol", ERR_LEXICAL);
             }
         } break;
         case '(':{
