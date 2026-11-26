@@ -2,10 +2,13 @@
  * 
  * File: codegen.c
  * Author: Julius Kundrat
- * Reviewer: ?
+ * Reviewer: Matyas Vrnak, Adam Frydek, Ondra Pesek
  * Date: 06.10.26
  * 
- * Description: 
+ * Description: This program traverses the AST after semantic analysis and generates IFJcode26 code to stdout.
+ * The code is generated using the data stack (except for instructions that have no stack variant). The program
+ * also contains the implementation of built-in functions (read*, toStr, ord, subStr, ...).
+ * 
  * 
  */
 
@@ -22,8 +25,8 @@
  * Expression: +1 to stack
  * Statement: no changes to stack
  * Call:
- *   caller: +(args left-to-right) to stack
- *   callee: -(args right-to-left) from stack, +(ret val) to stack
+ *   caller: +(args L-to-R) to stack
+ *   callee: -(args R-to-L) from stacku, +(ret val) to stack
  *
  */
 

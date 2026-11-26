@@ -5,7 +5,10 @@
  * Reviewer: Adam Frýdek, Ondřej Pešek, Július Kundrát
  * Date: 06.10.26
  * 
- * Description: 
+ * Description: Syntaktický analyzátor (parser) založený na rekurzivním sestupu. Postupně čte tokeny
+ * z lexeru, kontroluje syntaxi programu (import, definice funkcí, bloky, deklarace, přiřazení, if, while,
+ * return a volání funkcí) a sestavuje z něj abstraktní syntaktický strom (AST). Zpracování výrazů
+ * předává precedenčnímu parseru "expression.c".
  * 
  */
 

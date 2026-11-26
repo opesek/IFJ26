@@ -5,7 +5,8 @@
  * Reviewer: Adam Frýdek, Ondřej Pešek, Július Kundrát
  * Date: 06.10.26
  * 
- * Description: 
+ * Description: Rozhraní syntaktického analyzátoru. Deklaruje funkci parse_program(), která provede
+ * syntaktickou analýzu celého programu a vrátí kořen sestaveného AST.
  * 
  */
 

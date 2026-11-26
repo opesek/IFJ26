@@ -2,10 +2,11 @@
  * 
  * File: ast.h
  * Author: Julius Kundrat
- * Reviewer: Matyas Vrnak, Adam Frýdek, Ondřej Pešek, Július Kundrát
+ * Reviewer: Matyas Vrnak, Adam Frýdek, Ondřej Pešek
  * Date: 19.10.26
  * 
- * Description: 
+ * Description: Definuje strukturu AST (AstNode_t s unionem dat podle druhu uzlu), seznam uzlů,
+ * datové typy, vestavěné funkce a funkce pro vytváření uzlů a seznamů.
  * 
  */
 
