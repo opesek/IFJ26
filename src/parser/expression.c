@@ -5,7 +5,9 @@
  * Reviewer: Matyáš Vrňák
  * Date: 06.10.26
  * 
- * Description: This program parses expressions after being called by "parser.c" using Precedence table
+ * Description: This program parses expressions using precedence (bottom-up) analysis. It is called by
+ * the parser and reads tokens from the lexer until the end of the expression. Operator priority and associativity
+ * are set by the precedence table and the result is returned as an AST subtree.
  * 
  */
 

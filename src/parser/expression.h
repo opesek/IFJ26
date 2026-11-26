@@ -5,7 +5,8 @@
  * Reviewer: Matyáš Vrňák
  * Date: 06.10.26
  * 
- * Description: 
+ * Description: Interface of the expression parser. Declares parse_expression(), which is called by the parser
+ * to parse an expression using precedence analysis and return it as an AST subtree.
  * 
  */
 
