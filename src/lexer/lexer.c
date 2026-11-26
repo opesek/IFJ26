@@ -664,7 +664,7 @@ static void next_token(Token_t* token) {
             return;
         }
 
-        // Jestli sta
+        // Jestli soubor skoncil na konci radu neb \n, vypustime DEDENT tokeny takto
         if (lexer_state.indent_top > 0) {
             lexer_state.indent_top--;
             populate_token(token, T_DEDENT, lexer_state.pos_x, lexer_state.pos_y);
