@@ -1,0 +1,5 @@
+import ifj26.*
+def f(): Unit =
+  if true then
+    while x > 0 do
+      x = x - 1

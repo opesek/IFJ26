@@ -1,0 +1,7 @@
+_a __ ___1 _0 a_1_b_2
+def_ _def if1 else_if Boolean1 true_ _false
+main Main MAIN
+@main
+@main def entry(): Unit = ()
+@main // anotace s komentarem
+def entry2(): Unit = ()

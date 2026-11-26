@@ -1,0 +1,85 @@
+T_VAL
+T_ID result
+T_ASS
+T_INTLIT
+2
+T_MUL
+T_ID factorial
+T_LPAR
+T_ID readInt
+T_LPAR
+T_RPAR
+T_ADD
+T_INTLIT
+1
+T_RPAR
+T_EOL
+T_ID print
+T_LPAR
+T_ID toStr
+T_LPAR
+T_ID result
+T_ADD
+T_ID strLength
+T_LPAR
+T_ID substr
+T_LPAR
+T_STRLIT
+abcd
+T_COMMA
+T_INTLIT
+1
+T_COMMA
+T_INTLIT
+3
+T_RPAR
+T_RPAR
+T_RPAR
+T_RPAR
+T_EOL
+T_VAL
+T_ID s
+T_ASS
+T_ID readLine
+T_LPAR
+T_RPAR
+T_EOL
+T_VAL
+T_ID d
+T_ASS
+T_ID readDouble
+T_LPAR
+T_RPAR
+T_EOL
+T_VAL
+T_ID b
+T_ASS
+T_ID readBoolean
+T_LPAR
+T_RPAR
+T_EOL
+T_VAL
+T_ID n
+T_ASS
+T_ID toInt
+T_LPAR
+T_ID d
+T_RPAR
+T_ADD
+T_ID ord
+T_LPAR
+T_ID s
+T_COMMA
+T_INTLIT
+0
+T_RPAR
+T_EOL
+T_ID print
+T_LPAR
+T_ID chr
+T_LPAR
+T_ID n
+T_RPAR
+T_RPAR
+T_EOL
+T_EOF

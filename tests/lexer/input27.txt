@@ -1,0 +1,22 @@
+
+// Uvodni komentar pred prologem
+/* Viceradkovy
+   komentar pred prologem */
+
+import ifj26.*
+
+def factorial(n: Int): Int =
+  var result = 1
+  var i: Int = n // nepovinny typ
+  while i > 1 do
+    result = result * i
+    i = i - 1
+  result
+
+def inc(x: Int) = x + 1
+
+@main def runFoo(): Unit =
+  val n = readInt()
+  val res = factorial(inc(n))
+  print(res)
+  print("\n")

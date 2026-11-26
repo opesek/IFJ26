@@ -1,0 +1,82 @@
+T_INTLIT
+0
+T_DOT
+T_ID toString
+T_INTLIT
+5
+T_DOT
+T_ID toString
+T_INTLIT
+1000
+T_DOT
+T_ID toString
+T_INTLIT
+5
+T_DOT
+T_ID _x
+T_EOL
+T_DLIT
+3.14
+T_DOT
+T_ID floor
+T_DLIT
+3.14
+T_DOT
+T_ID floor
+T_DOT
+T_ID toInt
+T_DLIT
+0.5
+T_DOT
+T_ID floor
+T_EOL
+T_DLIT
+100
+T_DOT
+T_ID toInt
+T_DLIT
+1.5
+T_DOT
+T_ID toInt
+T_DLIT
+2.5
+T_DOT
+T_ID floor
+T_EOL
+T_LPAR
+T_DLIT
+1.2345
+T_RPAR
+T_DOT
+T_ID toString
+T_STRLIT
+abc
+T_DOT
+T_ID length
+T_TRUE
+T_DOT
+T_ID toString
+T_EOL
+T_ID number
+T_DOT
+T_ID floor
+T_DOT
+T_ID toInt
+T_DOT
+T_ID toString
+T_EOL
+T_SUB
+T_DLIT
+3.14
+T_DOT
+T_ID floor
+T_ADD
+T_ID foo
+T_LPAR
+T_INTLIT
+1
+T_RPAR
+T_DOT
+T_ID toString
+T_EOL
+T_EOF

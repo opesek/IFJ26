@@ -1,0 +1,12 @@
+val/*komentar*/x=1
+a/*vnejsi /* vnitrni */ konec*/b
+x = 1 /* inline */ + /* a /* b /* c */ d */ e */ 2 // konec radku
+val y = 3 /* vice
+radkovy komentar */
+val z = 4 /* vice
+radkovy */ // s radkovym za nim
+if true then
+  // komentar uvnitr bloku
+  /* blokovy
+     komentar uvnitr bloku */
+  print(x)
