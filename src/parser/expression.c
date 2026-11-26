@@ -1,13 +1,13 @@
 /**
  * 
- * File: expression.c
- * Author: Július Kundrát
- * Reviewer: Matyáš Vrňák
- * Date: 06.10.26
+ * Súbor: expression.c
+ * Autor: Július Kundrát
+ * Recenzent: Matyáš Vrňák
+ * Dátum: 06.10.26
  * 
- * Description: This program parses expressions using precedence (bottom-up) analysis. It is called by
- * the parser and reads tokens from the lexer until the end of the expression. Operator priority and associativity
- * are set by the precedence table and the result is returned as an AST subtree.
+ * Popis: Tento modul spracúva výrazy pomocou precedenčnej (zdola nahor) syntaktickej analýzy. Volá ho
+ * parser a načítava tokeny z lexera až do konca výrazu. Priorita a asociativita operátorov je určená
+ * precedenčnou tabuľkou a výsledok sa vracia ako podstrom AST.
  * 
  */
 
@@ -20,15 +20,15 @@
 #include "ifj_error.h"
 #include "memory.h"
 
-// order of enum matters for binary op check!!
+// na poradí v enume záleží kvôli kontrole binárnych operátorov!!
 typedef enum { P_ADD, P_SUB, P_MUL, P_DIV, P_LT, P_LE, P_GT, P_GE, P_EQ,
-    P_NEQ, P_AND, P_OR, P_NOT, P_UMINUS, P_LPAR, P_RPAR, P_ID, P_DOLLAR, P_COUNT } PrecSym_t;
+    P_NEQ, P_AND, P_OR, P_NOT, P_UMINUS, P_MEMBER, P_LPAR, P_RPAR, P_ID, P_DOLLAR, P_COUNT } PrecSym_t;
     
 typedef enum { R_ERR, R_LT, R_EQ, R_GT, R_ACC } PrecRel_t;
 
 
 /**
- * AI-generated (Claude Opus 5.5). Prompt: "Im writing a expression parser. Can you finish this table with all operators
+ * Vygenerované pomocou AI (Claude Opus 5.5). Prompt (doslovne): "Im writing a expression parser. Can you finish this table with all operators
  * mentioned in PrecSym_t enum and format it to a readable form? I will explain priorities below:
  * 
  * Priorities from the specs (highest first):
@@ -37,32 +37,32 @@ typedef enum { R_ERR, R_LT, R_EQ, R_GT, R_ACC } PrecRel_t;
  * context: [prec_table with only ADD,MUL,ID,DOLLAR filled in], [PrecSym_t enum]"
  */
 
-// Priorities (spec 3 + BOOLTHEN): unary -,+,! (right) > *,/ (left) > +,- (left)
-//   > <,<=,>,>= (none) > ==,!= (none) > && (left) > || (left)
-// Rows = top terminal on stack, columns = input symbol, R_ERR = syntax error
+// Priority (zadanie, kap. 3 + BOOLTHEN): postfixový člen .id (VALMEM) > unárne -,+,! (pravá asoc.)
+//   > *,/ (ľavá) > +,- (ľavá) > <,<=,>,>= (neasoc.) > ==,!= (neasoc.) > && (ľavá) > || (ľavá)
+// Riadky = vrchný terminál na zásobníku, stĺpce = vstupný symbol, R_ERR = syntaktická chyba
 #define E_ R_ERR
 static const PrecRel_t prec_table[P_COUNT][P_COUNT] = {
-    //top/in       +     -     *     /     <     <=    >     >=    ==    !=    &&    ||    u-    !     (     )     i     $
-    [P_ADD]    = {R_GT, R_GT, R_LT, R_LT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_SUB]    = {R_GT, R_GT, R_LT, R_LT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_MUL]    = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_DIV]    = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_LT]     = {R_LT, R_LT, R_LT, R_LT, E_,   E_,   E_,   E_,   R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_LE]     = {R_LT, R_LT, R_LT, R_LT, E_,   E_,   E_,   E_,   R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_GT]     = {R_LT, R_LT, R_LT, R_LT, E_,   E_,   E_,   E_,   R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_GE]     = {R_LT, R_LT, R_LT, R_LT, E_,   E_,   E_,   E_,   R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_EQ]     = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, E_,   E_,   R_GT, R_GT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_NEQ]    = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, E_,   E_,   R_GT, R_GT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_AND]    = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_GT, R_GT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_OR]     = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_NOT]    = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_UMINUS] = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_LPAR]   = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_EQ, R_LT, E_  },
-    [P_RPAR]   = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, E_,   E_,   E_,   R_GT, E_,   R_GT},
-    [P_ID]     = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, E_,   E_,   E_,   R_GT, E_,   R_GT},
-    [P_DOLLAR] = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, E_,   R_LT, R_ACC},
+    //vrch/vst.    +     -     *     /     <     <=    >     >=    ==    !=    &&    ||    !     u-    .id   (     )     i     $
+    [P_ADD]    = {R_GT, R_GT, R_LT, R_LT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_SUB]    = {R_GT, R_GT, R_LT, R_LT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_MUL]    = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_DIV]    = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_LT]     = {R_LT, R_LT, R_LT, R_LT, E_,   E_,   E_,   E_,   R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_LE]     = {R_LT, R_LT, R_LT, R_LT, E_,   E_,   E_,   E_,   R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_GT]     = {R_LT, R_LT, R_LT, R_LT, E_,   E_,   E_,   E_,   R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_GE]     = {R_LT, R_LT, R_LT, R_LT, E_,   E_,   E_,   E_,   R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_EQ]     = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, E_,   E_,   R_GT, R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_NEQ]    = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, E_,   E_,   R_GT, R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_AND]    = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_GT, R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_OR]     = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_NOT]    = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_UMINUS] = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_MEMBER] = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, E_,   E_,   R_GT, E_,   R_GT, E_,   R_GT},
+    [P_LPAR]   = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_EQ, R_LT, E_  },
+    [P_RPAR]   = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, E_,   E_,   R_GT, E_,   R_GT, E_,   R_GT},
+    [P_ID]     = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, E_,   E_,   R_GT, E_,   R_GT, E_,   R_GT},
+    [P_DOLLAR] = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, E_,   R_LT, R_ACC},
 };
-#undef E_
 
 typedef enum { ITEM_TERM, ITEM_NONTERM, ITEM_HANDLE } ItemKind_t;
 
@@ -73,7 +73,7 @@ typedef struct StackItem {
     TokenType_t op;
 } StackItem_t;
 
-// stack implemnted using dynamic array
+// zásobník implementovaný pomocou dynamického poľa
 typedef struct ExprStack {
     StackItem_t* items;
     size_t top;
@@ -81,7 +81,7 @@ typedef struct ExprStack {
 } ExprStack_t;
 
 
-// --------- Forward Declarations ------------
+// --------- Vopredné deklarácie ------------
 
 bool is_function_call(Token_t* token);
 AstNode_t* parse_function_call_wrap(Token_t* token);
@@ -110,7 +110,7 @@ static ExprStack_t* stack_init(void){
 static void stack_push(ExprStack_t* stack, StackItem_t item){
     if(!stack) return;
     
-    // expand stack if it reaches its capacity
+    // ak zásobník dosiahol kapacitu, zväčšíme ho
     if(stack->top == stack->cap){
         stack->cap *= 2;
         stack->items = mem_realloc(stack->items, stack->cap * sizeof(StackItem_t));
@@ -127,13 +127,13 @@ static StackItem_t stack_pop(ExprStack_t* stack){
 }
 
 static void stack_insert_marker(ExprStack_t* stack, size_t idx){
-    stack_push(stack, item_handle()); // insert dummy item to make space for marker
+    stack_push(stack, item_handle()); // vložíme pomocnú položku, aby vzniklo miesto pre marker
 
-    // shift all items to the right
+    // posunieme všetky položky doprava
     for(size_t i = stack->top - 1; i > idx + 1; i--)
         stack->items[i] = stack->items[i - 1];
 
-    // insert marker
+    // vložíme marker
     stack->items[idx + 1] = item_handle();
 
 }
@@ -142,13 +142,13 @@ static void reduce_stack(ExprStack_t* stack, Token_t* token){
     StackItem_t popped[3];
     size_t n = 0;
 
-    // pop 3 items into temporary array
+    // vyberieme najviac 3 položky do pomocného poľa
     while(true){
         StackItem_t item = stack_pop(stack);
-        // break on marker
+        // na zarážke skončíme
         if(item.kind == ITEM_HANDLE) break;
         if((item.kind == ITEM_TERM && item.sym == P_DOLLAR) || n == 3){
-            // end of stack or no marker
+            // dno zásobníka alebo chýbajúci marker
             error_exit(token->pos_y, token->pos_x, "invalid expression", ERR_SYNTAX);
         }
         popped[n++] = item;
@@ -194,6 +194,15 @@ static void reduce_stack(ExprStack_t* stack, Token_t* token){
         return;
     }
 
+    // E -> E .id
+    if (n == 2 && popped[1].kind == ITEM_NONTERM &&
+        popped[0].kind == ITEM_TERM && popped[0].sym == P_MEMBER) {
+        AstNode_t *call = popped[0].node;
+        ast_list_append(&call->data.func_call.args, popped[1].node);
+        stack_push(stack, item_nonterm(call));
+        return;
+    }
+
     error_exit(token->pos_y, token->pos_x, "invalid expression", ERR_SYNTAX);
 
 }
@@ -206,7 +215,7 @@ static size_t get_top_terminal(ExprStack_t* stack){
     error_exit(-1, -1, "no terminal on expression stack", ERR_INTERNAL);
 }
 
-// change current token's type to precedence symbol
+// prevedie typ aktuálneho tokenu na precedenčný symbol
 static PrecSym_t token_to_index(Token_t* token){
 
     switch (token->type){
@@ -229,11 +238,15 @@ static PrecSym_t token_to_index(Token_t* token){
     case T_STRLIT:
     case T_TRUE: case T_FALSE:
         return P_ID;
+    
+    case T_DOT: return P_MEMBER;
 
     default:
         return P_DOLLAR;
     }
 }
+
+// Pomocné funkcie na vytváranie položiek
 
 static StackItem_t item_term(PrecSym_t sym, TokenType_t op, AstNode_t *leaf) {
     return (StackItem_t){ .kind = ITEM_TERM, .sym = sym, .op = op, .node = leaf };
@@ -249,23 +262,24 @@ static StackItem_t item_handle(void) {
 AstNode_t* parse_expression(Token_t* cur_token){
     
     ExprStack_t* stack = stack_init();
-    stack_push(stack, item_term(P_DOLLAR, T_EOF, NULL)); // push '$' at the start
-    size_t paren_depth = 0; // unmatched '(' inside this expression
+    stack_push(stack, item_term(P_DOLLAR, T_EOF, NULL)); // na začiatok vložíme '$'
+    size_t paren_depth = 0; // počet neuzavretých '(' v tomto výraze
 
     while(true){
         size_t top = get_top_terminal(stack);
         PrecSym_t in = token_to_index(cur_token);
         AstNode_t* leaf = NULL;
 
-        // '+'/'-' is unary unless it is located right after an operand
-        // '!' doesn't need this check since it's unary only
+        // '+'/'-' je unárny, pokiaľ nestojí hneď za operandom
+        // '!' túto kontrolu nepotrebuje, pretože je vždy unárny
         StackItem_t* last = &stack->items[stack->top - 1];
-        bool after_operand = last->kind == ITEM_NONTERM || (last->kind == ITEM_TERM && (last->sym == P_ID || last->sym == P_RPAR));
+        bool after_operand = last->kind == ITEM_NONTERM ||
+            (last->kind == ITEM_TERM && (last->sym == P_ID || last->sym == P_RPAR || last->sym == P_MEMBER));
 
         if ((in == P_ADD || in == P_SUB) && !after_operand)
             in = P_UMINUS;
 
-        // ')' without a matching '(' -> end of expression
+        // ')' bez párovej '(' -> koniec výrazu
         if (in == P_RPAR && paren_depth == 0)
             in = P_DOLLAR;
 
@@ -275,8 +289,25 @@ AstNode_t* parse_expression(Token_t* cur_token){
 
             if(in == P_ID)
                 leaf = new_id(cur_token);
+
             if(in == P_LPAR)
                 paren_depth++;
+
+            // člen .id: načítame meno člena a vytvoríme AST_FUNC_CALL s príznakom is_member,
+            if(in == P_MEMBER){
+                if (!after_operand) 
+                    error_exit(cur_token->pos_y, cur_token->pos_x, "member without operand", ERR_SYNTAX);
+                
+                get_token(cur_token);
+                
+                if (cur_token->type != T_ID) 
+                    error_exit(cur_token->pos_y, cur_token->pos_x, "expected member name", ERR_SYNTAX);
+
+                leaf = ast_new_node(AST_FUNC_CALL, cur_token->pos_x, cur_token->pos_y);
+                leaf->data.func_call.is_member = true;
+                leaf->data.func_call.func_name = mem_alloc(strlen(cur_token->token_string) + 1);
+                strcpy(leaf->data.func_call.func_name, cur_token->token_string);
+            }
 
             stack_push(stack, item_term(in, cur_token->type, leaf));
             get_token(cur_token);
@@ -294,7 +325,7 @@ AstNode_t* parse_expression(Token_t* cur_token){
             reduce_stack(stack, cur_token);
             break;
         case R_ACC:{
-            StackItem_t result = stack->items[stack->top - 1]; // final expression AST
+            StackItem_t result = stack->items[stack->top - 1]; // výsledné AST výrazu
 
             if (result.kind != ITEM_NONTERM)
                 error_exit(cur_token->pos_y, cur_token->pos_x, "expected expression", ERR_SYNTAX);
@@ -343,13 +374,13 @@ static AstNode_t* new_id(Token_t* token){
         return node;
     case T_ID:{
 
-        // T_ID is part of function call
+        // T_ID je súčasťou volania funkcie
         if(is_function_call(token)){
             node = parse_function_call_wrap(token);
             return node;
         }
 
-        // T_ID is var reference
+        // T_ID je odkaz na premennú
         node = ast_new_node(AST_VAR_REF, token->pos_x, token->pos_y);
         char *name = mem_alloc(strlen(token->token_string) + 1);
         strcpy(name, token->token_string);

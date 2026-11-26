@@ -650,12 +650,7 @@ DataType_t semantic_unary_check(AstNode_t *node, ScopeStack_t *scopes, ScopeStac
       error_exit(node->y, node->x, "unary expression has two operands", ERR_INTERNAL);
       return DT_UNKNOWN;
    }
-   AstNode_t *operand = node->data.expr.left;
-
-   if (!operand)
-   {
-      operand = node->data.expr.right;
-   }
+   AstNode_t *operand = node->data.expr.right;
 
    if (!operand)
    {
@@ -670,10 +665,6 @@ DataType_t semantic_unary_check(AstNode_t *node, ScopeStack_t *scopes, ScopeStac
    }
 
    DataType_t operand_type = semantic_expression(operand, scopes, global_func_table);
-
-   // Generátor očekává operand v levém potomkovi
-   node->data.expr.left = operand;
-   node->data.expr.right = NULL;
 
    if (node->data.expr.op == T_NOT)
    {
