@@ -115,7 +115,7 @@ static char *token_keywords[] = {
 
 // Charaktery znacici dalsi token, tak se rozlomi na vlastni token
 static char op_chars[] = {
-    ':', ',', '(', ')', '+', '-', '*', '/', '<', '>', '=', '!', //'"',
+    ':', ',', '(', ')', '+', '-', '*', '/', '<', '>', '=', '!', '&', '|',
     '\0'
 };
 
@@ -450,7 +450,6 @@ static void scan_operator(Token_t* token){
                 lexer_state.cursor = move_cursor(lexer_state.cursor);
                 populate_token(token, T_NEQ, lexer_state.start_pos_x, lexer_state.start_pos_y);
             } else {
-                lexer_state.cursor = move_cursor(lexer_state.cursor);
                 populate_token(token, T_NOT, lexer_state.start_pos_x, lexer_state.start_pos_y);
             }
         } break;
