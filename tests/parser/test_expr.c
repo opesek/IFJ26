@@ -25,8 +25,11 @@
  *   - The built AST is serialized into a prefix (Lisp-like) string and compared
  *     with the expected one, e.g.  a + b * c  ->  "(+ a (* b c))".
  *       binary op  : (op left right)
- *       unary minus: (u- operand)
- *       variable   : name,   int: 42,   double: 2.5,   string: "hi",   unit: ()
+ *       unary minus: (u- operand),   negation: (! operand)
+ *       variable   : name,   int: 42,   double: 2.5,   string: "hi",   unit: (),   bool: true / false
+ *
+ *   - Function calls inside expressions (FUNEXP) are not tested here: is_function_call() is mocked
+ *     to always return false, so every T_ID is a variable reference.
  */
 
 #define _POSIX_C_SOURCE 200809L
@@ -66,6 +69,12 @@ void get_token(Token_t *token)
         token->token_string = "";
     }
 }
+
+/* Mocks for the FUNEXP hooks that expression.c calls from new_id().
+ * NOTE: if these are defined in a file you link into this test (not parser.c),
+ *       delete these two definitions to avoid "multiple definition" errors. */
+bool is_function_call(Token_t *token)          { (void)token; return false; }
+AstNode_t *parse_function_call_wrap(Token_t *token) { (void)token; return NULL; }
 
 static void load_tokens(const Token_t *toks, int n)
 {
@@ -110,6 +119,11 @@ static Token_t tok_str(const char *s)   { Token_t t = mk(T_STRLIT, s);        t.
 #define GE      mk(T_GE,  ">=")
 #define EQ      mk(T_EQ,  "==")
 #define NEQ     mk(T_NEQ, "!=")
+#define NOT     mk(T_NOT, "!")
+#define AND     mk(T_AND, "&&")
+#define OR      mk(T_OR,  "||")
+#define TRUE_   mk(T_TRUE,  "true")
+#define FALSE_  mk(T_FALSE, "false")
 #define LPAR    mk(T_LPAR, "(")
 #define RPAR    mk(T_RPAR, ")")
 #define COMMA   mk(T_COMMA, ",")
@@ -132,6 +146,8 @@ static const char *op_str(TokenType_t op)
     case T_LT:  return "<";  case T_LE:  return "<=";
     case T_GT:  return ">";  case T_GE:  return ">=";
     case T_EQ:  return "=="; case T_NEQ: return "!=";
+    case T_AND: return "&&"; case T_OR:  return "||";
+    case T_NOT: return "!";
     default:    return "?op?";
     }
 }
@@ -165,9 +181,10 @@ static void serialize(const AstNode_t *n, char *buf, size_t cap)
 
     case AST_UN_OP:
         // expression.c stores the operand in .right and sets .left = NULL
-        if (n->data.expr.op != T_SUB) app(buf, cap, "<!unary op is %s>", op_str(n->data.expr.op));
+        if (n->data.expr.op != T_SUB && n->data.expr.op != T_NOT)
+            app(buf, cap, "<!unary op is %s>", op_str(n->data.expr.op));
         if (n->data.expr.left != NULL) app(buf, cap, "<!unary has left child>");
-        app(buf, cap, "(u- ");
+        app(buf, cap, n->data.expr.op == T_NOT ? "(! " : "(u- ");
         serialize(n->data.expr.right, buf, cap);
         app(buf, cap, ")");
         break;
@@ -194,6 +211,11 @@ static void serialize(const AstNode_t *n, char *buf, size_t cap)
 
     case AST_LIT_UNIT:
         app(buf, cap, "()");
+        break;
+
+    case AST_LIT_BOOL:
+        app(buf, cap, "%s", n->data.literal.int_val ? "true" : "false");
+        if (n->type != DT_BOOL) app(buf, cap, "<!type not DT_BOOL>");
         break;
 
     default:
@@ -227,6 +249,7 @@ static const char *tok_name(TokenType_t t)
     case T_EOL: return "T_EOL";     case T_EOF: return "T_EOF";
     case T_RPAR: return "T_RPAR";   case T_COMMA: return "T_COMMA";
     case T_THEN: return "T_THEN";   case T_DO: return "T_DO";
+    case T_AND: return "T_AND";     case T_OR: return "T_OR";
     default: return "other";
     }
 }
@@ -589,6 +612,234 @@ static bool t_end_eof(void) {
 }
 
 /* ======================================================================= */
+/*                 BOOLTHEN EXTENSION (spec 5.2) - VALID                   */
+/*  Priorities: unary -,+,! > *,/ > +,- > <,<=,>,>= > ==,!= > && > ||      */
+/* ======================================================================= */
+
+/* --- literals --- */
+
+// true
+static bool b_true(void) {
+    Token_t t[] = { TRUE_, EOL };
+    return expect_ast(t, N(t), "true", T_EOL);
+}
+
+// false
+static bool b_false(void) {
+    Token_t t[] = { FALSE_, EOL };
+    return expect_ast(t, N(t), "false", T_EOL);
+}
+
+// true   -> checks node fields directly (kind, type, value)
+static bool b_true_node_fields(void) {
+    Token_t t[] = { TRUE_, EOL };
+    AstNode_t *n = run_parser(t, N(t));
+    CHECK(n != NULL, "returned NULL");
+    CHECK(n->kind == AST_LIT_BOOL, "kind is %d, expected AST_LIT_BOOL", n->kind);
+    CHECK(n->type == DT_BOOL, "type is %d, expected DT_BOOL", n->type);
+    CHECK(n->data.literal.int_val == 1, "value is %d, expected 1", n->data.literal.int_val);
+    return true;
+}
+
+/* --- negation --- */
+
+// !a
+static bool b_not(void) {
+    Token_t t[] = { NOT, ID("a"), EOL };
+    return expect_ast(t, N(t), "(! a)", T_EOL);
+}
+
+// !!a      (right associative)
+static bool b_not_not(void) {
+    Token_t t[] = { NOT, NOT, ID("a"), EOL };
+    return expect_ast(t, N(t), "(! (! a))", T_EOL);
+}
+
+// !a   -> checks node fields directly (op stored, operand in .right, .left NULL)
+static bool b_not_node_fields(void) {
+    Token_t t[] = { NOT, ID("a"), EOL };
+    AstNode_t *n = run_parser(t, N(t));
+    CHECK(n && n->kind == AST_UN_OP, "root is not AST_UN_OP");
+    CHECK(n->data.expr.op == T_NOT, "op is %d, expected T_NOT", n->data.expr.op);
+    CHECK(n->data.expr.left == NULL, "left is not NULL");
+    CHECK(n->data.expr.right && n->data.expr.right->kind == AST_VAR_REF, "operand is not in .right");
+    return true;
+}
+
+// !a * b   (! binds tighter than *, types are checked later by sema)
+static bool b_not_over_mul(void) {
+    Token_t t[] = { NOT, ID("a"), MUL, ID("b"), EOL };
+    return expect_ast(t, N(t), "(* (! a) b)", T_EOL);
+}
+
+// !(a || b)
+static bool b_not_paren(void) {
+    Token_t t[] = { NOT, LPAR, ID("a"), OR, ID("b"), RPAR, EOL };
+    return expect_ast(t, N(t), "(! (|| a b))", T_EOL);
+}
+
+// !x == y   (! binds tighter than ==)
+static bool b_not_over_eq(void) {
+    Token_t t[] = { NOT, ID("x"), EQ, ID("y"), EOL };
+    return expect_ast(t, N(t), "(== (! x) y)", T_EOL);
+}
+
+// !-a       (mixed prefix operators)
+static bool b_not_uminus(void) {
+    Token_t t[] = { NOT, SUB, ID("a"), EOL };
+    return expect_ast(t, N(t), "(! (u- a))", T_EOL);
+}
+
+/* --- && and || --- */
+
+// a && b
+static bool b_and(void) {
+    Token_t t[] = { ID("a"), AND, ID("b"), EOL };
+    return expect_ast(t, N(t), "(&& a b)", T_EOL);
+}
+
+// a || b
+static bool b_or(void) {
+    Token_t t[] = { ID("a"), OR, ID("b"), EOL };
+    return expect_ast(t, N(t), "(|| a b)", T_EOL);
+}
+
+// a && b && c     (left)
+static bool b_and_assoc(void) {
+    Token_t t[] = { ID("a"), AND, ID("b"), AND, ID("c"), EOL };
+    return expect_ast(t, N(t), "(&& (&& a b) c)", T_EOL);
+}
+
+// a || b || c     (left)
+static bool b_or_assoc(void) {
+    Token_t t[] = { ID("a"), OR, ID("b"), OR, ID("c"), EOL };
+    return expect_ast(t, N(t), "(|| (|| a b) c)", T_EOL);
+}
+
+// a && b || c     (&& binds tighter than ||)
+static bool b_and_over_or_left(void) {
+    Token_t t[] = { ID("a"), AND, ID("b"), OR, ID("c"), EOL };
+    return expect_ast(t, N(t), "(|| (&& a b) c)", T_EOL);
+}
+
+// a || b && c
+static bool b_and_over_or_right(void) {
+    Token_t t[] = { ID("a"), OR, ID("b"), AND, ID("c"), EOL };
+    return expect_ast(t, N(t), "(|| a (&& b c))", T_EOL);
+}
+
+// (a || b) && c
+static bool b_paren_or(void) {
+    Token_t t[] = { LPAR, ID("a"), OR, ID("b"), RPAR, AND, ID("c"), EOL };
+    return expect_ast(t, N(t), "(&& (|| a b) c)", T_EOL);
+}
+
+// !a && b
+static bool b_not_and(void) {
+    Token_t t[] = { NOT, ID("a"), AND, ID("b"), EOL };
+    return expect_ast(t, N(t), "(&& (! a) b)", T_EOL);
+}
+
+// a || !b
+static bool b_or_not(void) {
+    Token_t t[] = { ID("a"), OR, NOT, ID("b"), EOL };
+    return expect_ast(t, N(t), "(|| a (! b))", T_EOL);
+}
+
+// true && (false || c)
+static bool b_literals_mixed(void) {
+    Token_t t[] = { TRUE_, AND, LPAR, FALSE_, OR, ID("c"), RPAR, EOL };
+    return expect_ast(t, N(t), "(&& true (|| false c))", T_EOL);
+}
+
+/* --- logical vs. relational / equality --- */
+
+// a < b && c > d
+static bool b_rel_and(void) {
+    Token_t t[] = { ID("a"), LT, ID("b"), AND, ID("c"), GT, ID("d"), EOL };
+    return expect_ast(t, N(t), "(&& (< a b) (> c d))", T_EOL);
+}
+
+// a == b && c != d    (&& is below == / != too)
+static bool b_eq_and(void) {
+    Token_t t[] = { ID("a"), EQ, ID("b"), AND, ID("c"), NEQ, ID("d"), EOL };
+    return expect_ast(t, N(t), "(&& (== a b) (!= c d))", T_EOL);
+}
+
+// x == true || y != false
+static bool b_eq_bool_literals(void) {
+    Token_t t[] = { ID("x"), EQ, TRUE_, OR, ID("y"), NEQ, FALSE_, EOL };
+    return expect_ast(t, N(t), "(|| (== x true) (!= y false))", T_EOL);
+}
+
+// x != 0 && 10 / x > 1     (classic short-circuit guard)
+static bool b_guard(void) {
+    Token_t t[] = { ID("x"), NEQ, INT(0), AND, INT(10), DIV, ID("x"), GT, INT(1), EOL };
+    return expect_ast(t, N(t), "(&& (!= x 0) (> (/ 10 x) 1))", T_EOL);
+}
+
+// a + 1 < b || !c && d >= 0
+static bool b_complex(void) {
+    Token_t t[] = { ID("a"), ADD, INT(1), LT, ID("b"), OR, NOT, ID("c"), AND, ID("d"), GE, INT(0), EOL };
+    return expect_ast(t, N(t), "(|| (< (+ a 1) b) (&& (! c) (>= d 0)))", T_EOL);
+}
+
+// -a < 0 && !(b || c) == d
+static bool b_complex_parens(void) {
+    Token_t t[] = { SUB, ID("a"), LT, INT(0), AND, NOT, LPAR, ID("b"), OR, ID("c"), RPAR, EQ, ID("d"), EOL };
+    return expect_ast(t, N(t), "(&& (< (u- a) 0) (== (! (|| b c)) d))", T_EOL);
+}
+
+/* --- conditions in statements (terminator stays in cur_token) --- */
+
+// if  x < 0 || done  then
+static bool b_if_condition(void) {
+    Token_t t[] = { ID("x"), LT, INT(0), OR, ID("done"), THEN, EOL };
+    return expect_ast(t, N(t), "(|| (< x 0) done)", T_THEN);
+}
+
+// while  !done && i < 10  do
+static bool b_while_condition(void) {
+    Token_t t[] = { NOT, ID("done"), AND, ID("i"), LT, INT(10), DO, EOL };
+    return expect_ast(t, N(t), "(&& (! done) (< i 10))", T_DO);
+}
+
+// else if  x == 0  then     (the expression after 'else if' is a normal condition)
+static bool b_else_if_condition(void) {
+    Token_t t[] = { ID("x"), EQ, INT(0), THEN, EOL };
+    return expect_ast(t, N(t), "(== x 0)", T_THEN);
+}
+
+// val ok = a && b   (Boolean stored in a variable, ends at end of line)
+static bool b_assign_value(void) {
+    Token_t t[] = { ID("a"), AND, ID("b"), EOL };
+    return expect_ast(t, N(t), "(&& a b)", T_EOL);
+}
+
+/* ======================================================================= */
+/*                 BOOLTHEN EXTENSION - INVALID (syntax error 2)           */
+/* ======================================================================= */
+
+// a &&
+static bool be_and_missing_right(void) { Token_t t[] = { ID("a"), AND, EOL };              return expect_error(t, N(t)); }
+// || a
+static bool be_or_missing_left(void)   { Token_t t[] = { OR, ID("a"), EOL };               return expect_error(t, N(t)); }
+// a && || b
+static bool be_and_or(void)            { Token_t t[] = { ID("a"), AND, OR, ID("b"), EOL }; return expect_error(t, N(t)); }
+// !                 lone negation
+static bool be_lone_not(void)          { Token_t t[] = { NOT, EOL };                       return expect_error(t, N(t)); }
+// a !               '!' is prefix only
+static bool be_postfix_not(void)       { Token_t t[] = { ID("a"), NOT, EOL };              return expect_error(t, N(t)); }
+// a ! b             '!' is not a binary operator
+static bool be_binary_not(void)        { Token_t t[] = { ID("a"), NOT, ID("b"), EOL };     return expect_error(t, N(t)); }
+// true false
+static bool be_two_literals(void)      { Token_t t[] = { TRUE_, FALSE_, EOL };             return expect_error(t, N(t)); }
+// (a && b
+static bool be_unclosed(void)          { Token_t t[] = { LPAR, ID("a"), AND, ID("b"), EOL }; return expect_error(t, N(t)); }
+// !)                negation of nothing
+static bool be_not_rpar(void)          { Token_t t[] = { NOT, RPAR, EOL };                 return expect_error(t, N(t)); }
+
+/* ======================================================================= */
 /*                    INVALID EXPRESSIONS (syntax error 2)                 */
 /* ======================================================================= */
 
@@ -688,6 +939,38 @@ static const TestCase_t tests[] = {
     OK("i <= 10 do     [stop on 'do']",       t_end_do),
     OK("a * b <EOF>    [stop on EOF]",        t_end_eof),
 
+    // ---- BOOLTHEN ----
+    OK("true",                                b_true),
+    OK("false",                               b_false),
+    OK("true  (node fields)",                 b_true_node_fields),
+    OK("!a",                                  b_not),
+    OK("!!a",                                 b_not_not),
+    OK("!a  (node fields)",                   b_not_node_fields),
+    OK("!a * b",                              b_not_over_mul),
+    OK("!(a || b)",                           b_not_paren),
+    OK("!x == y",                             b_not_over_eq),
+    OK("!-a",                                 b_not_uminus),
+    OK("a && b",                              b_and),
+    OK("a || b",                              b_or),
+    OK("a && b && c",                         b_and_assoc),
+    OK("a || b || c",                         b_or_assoc),
+    OK("a && b || c",                         b_and_over_or_left),
+    OK("a || b && c",                         b_and_over_or_right),
+    OK("(a || b) && c",                       b_paren_or),
+    OK("!a && b",                             b_not_and),
+    OK("a || !b",                             b_or_not),
+    OK("true && (false || c)",                b_literals_mixed),
+    OK("a < b && c > d",                      b_rel_and),
+    OK("a == b && c != d",                    b_eq_and),
+    OK("x == true || y != false",             b_eq_bool_literals),
+    OK("x != 0 && 10 / x > 1",                b_guard),
+    OK("a + 1 < b || !c && d >= 0",           b_complex),
+    OK("-a < 0 && !(b || c) == d",            b_complex_parens),
+    OK("x < 0 || done then  [if]",            b_if_condition),
+    OK("!done && i < 10 do  [while]",         b_while_condition),
+    OK("x == 0 then         [else if]",       b_else_if_condition),
+    OK("a && b              [val ok = ...]",  b_assign_value),
+
     ERR("<empty>",                            e_empty),
     ERR("a +",                                e_missing_right),
     ERR("* a",                                e_missing_left),
@@ -703,6 +986,17 @@ static const TestCase_t tests[] = {
     ERR("a -",                                e_trailing_minus),
     ERR("-",                                  e_lone_minus),
     ERR(") a",                                e_starts_with_rpar),
+
+    // ---- BOOLTHEN ----
+    ERR("a &&",                               be_and_missing_right),
+    ERR("|| a",                               be_or_missing_left),
+    ERR("a && || b",                          be_and_or),
+    ERR("!",                                  be_lone_not),
+    ERR("a !",                                be_postfix_not),
+    ERR("a ! b",                              be_binary_not),
+    ERR("true false",                         be_two_literals),
+    ERR("(a && b",                            be_unclosed),
+    ERR("! )",                                be_not_rpar),
 };
 
 #define EXIT_TEST_PASSED 0
