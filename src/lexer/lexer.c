@@ -252,10 +252,12 @@ static char *clear_whitespaces(char *cursor){ // TODO predelat na FSM
                     }
 
                     // Pokud jsme v zavorkach, musime mit vic mezer na zacatku
-                    if (lexer_state.paren_depth > 0){
-                        if (spaces <= lexer_state.logical_line_indent){
-                            error_exit(lexer_state.pos_y, lexer_state.pos_x, "not enough spaces, minimum is the indent of last logical line", ERR_LEXICAL);
+                    if (lexer_state.paren_depth > 0) {
+                        if (*cursor != '\0' && spaces <= lexer_state.logical_line_indent) {
+                            error_exit(lexer_state.pos_y, lexer_state.pos_x,
+                                    "not enough spaces, minimum is the indent of last logical line", ERR_LEXICAL);
                         }
+                        lexer_state.first_token_on_line = false;
                         return cursor;
                     } else if (lexer_state.paren_depth == 0){
                         lexer_state.logical_line_indent = spaces;
@@ -319,6 +321,20 @@ static char *clear_whitespaces(char *cursor){ // TODO predelat na FSM
                         cursor = move_cursor(cursor);
                     } else {
                         cursor = move_cursor(cursor);
+                    }
+                }
+
+                if (lexer_state.multiline_comment) {
+                    lexer_state.multiline_comment = false;
+                    while (*cursor == ' ' || *cursor == '\t' || *cursor == '\r') {
+                        cursor = move_cursor(cursor);
+                    }
+                    if (is_comment(cursor) == ONE_LINE_COMMENT) {
+                        state = S_ONE_COMMENT;
+                        continue;
+                    } else if (*cursor != '\n' && *cursor != '\0') {
+                        error_exit(lexer_state.pos_y, lexer_state.pos_x,
+                                   "tokens are not allowed after multiline block comment", ERR_LEXICAL);
                     }
                 }
 
