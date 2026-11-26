@@ -100,7 +100,11 @@ static AstNode_t *parse_expression_wrap(parser_context_t *ctx) {
 }
 
 static void parse_type(DataType_t *type, parser_context_t *ctx, char* msg){
-   get_token(&ctx->token);
+   if (ctx->can_change){
+      get_token(&ctx->token);
+   }
+
+   ctx->can_change = true;
       
    switch (ctx->token.type){
       case T_INT:
