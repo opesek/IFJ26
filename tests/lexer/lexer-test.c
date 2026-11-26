@@ -1,25 +1,26 @@
 /*
-    File: lexer-test.c
-    Description:
-        Test runner for IFJ26 lexer.
-        Redirects <input.txt> to stdin (or passes it to lexer_init with --file)
-        and compares tokens produced by get_token() against <answers.txt>.
 
-    answers.txt format:
-        - One expected token type per line (e.g., T_INT, T_ID, T_EOL, T_EOF).
-        - For literal tokens (T_INTLIT, T_DLIT, T_STRLIT), the expected value
-          can be on the next line (compatible with existing answers files)
-          or on the same line separated by whitespace (e.g., "T_INTLIT 5").
-          Values are checked against token.val (int_val, double_val, str_val).
-        - For T_ID (and other non-literal tokens like T_IMPORT_STR), an expected
-          string value is optional and checked against token.token_string:
-            * Same line: "T_ID myVar"
-            * Next line: "T_ID\nmyVar" (if the next line is not a token type)
-            * Omitted:   "T_ID" (checks type and that token.token_string is non-empty)
+    Soubor: lexer-test.c
+    Autor: Adam Frýdek
+    Revizori: Matyáš Vrňák, Adam Frýdek, Ondřej Pešek, Július Kundrát
+    Datum: 19.11.2026
 
-    USAGE:
+    Popis:
+        Tento test posle testovy soubor na stdin a pouzije ho jako "mock kod"
+        Je k zapotreby i soubor s ocekavanymi odpovedmi ktery sedi vstupu
+
+    input.txt
+        Soubor muze mit jakoukoliv koncovku, ale musi byt napsany spravne podle pravidel
+
+    answers.txt
+        Soubor muze mit jakoukoliv koncovku, ale musi sedet na vstupni soubor
+        Co radek to ocekavany token, na jeden radek
+        Pokud jde o literaly, tak se jeste na dalsi radek napise ocekavana hodnota
+
+    POUZITI:
         ./lexer-test <input.txt> <answers.txt>
-        ./lexer-test --file <input.txt> <answers.txt>
+
+
 */
 
 #include <ctype.h>
