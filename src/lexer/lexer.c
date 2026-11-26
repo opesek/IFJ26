@@ -121,7 +121,7 @@ static char op_chars[] = {
 
 // Otevrene souboru pro lexikalni analyzu
 static FILE* open_file(char *fname) {
-    if (fname == NULL) { // TODO spis cist z stdin
+    if (fname == NULL) {
         return stdin;
     }
 
@@ -199,6 +199,11 @@ static char *move_cursor(char *cursor){
     return ++cursor;
 }
 
+// Pomocna funkce na zjisteni zda tecka za cislem zacina pristup ke clenu (napr. 5.toString, 3.14.floor)
+static bool is_dot_call(const char *cur) {
+    return *cur == '.' && (isalpha((unsigned char)(*(cur+1))) || *(cur+1) == '_');
+}
+
 // Pomocna funkce co preskoci vsechny znaky ktere se maji preskocit, popripade se vrati zpatky o jeden znak pokud je to potreba
 static bool is_whitespace(char c) {
     if (lexer_state.first_token_on_line)
@@ -222,7 +227,7 @@ static int is_comment(char *cursor){
 }
 
 // Preskoceni vsech bilych znaku a komentaru pokud nasleduji za bilymi znaky
-static char *clear_whitespaces(char *cursor){ // TODO predelat na FSM
+static char *clear_whitespaces(char *cursor){
     typedef enum{
         S_WHITE, S_ONE_COMMENT, S_MULTI_COMMENT
     } white_space_t;
@@ -330,6 +335,9 @@ static char *clear_whitespaces(char *cursor){ // TODO predelat na FSM
                     }
                 }
 
+                if (do_eol)
+                    lexer_state.first_token_on_line = false;
+
                 if (lexer_state.multiline_comment) {
                     lexer_state.multiline_comment = false;
                     while (*cursor == ' ' || *cursor == '\t' || *cursor == '\r') {
@@ -345,8 +353,6 @@ static char *clear_whitespaces(char *cursor){ // TODO predelat na FSM
                 }
 
                 state = S_WHITE;
-                if (do_eol)
-                    lexer_state.first_token_on_line = false;
                 continue;
             } break;
         }
@@ -541,7 +547,6 @@ static void scan_digit(Token_t *token){
         error_exit(lexer_state.pos_y, lexer_state.pos_x, "invalid scan_digit symbol", ERR_INTERNAL);
     }
 
-    // TODO zjistit jestli ma resit to ze po cisle je nejaky znak co by nedesel a jestli to ma resit parser nebo lexer
     char *cur_token = move_cursor(lexer_state.cursor);
     while (1){
         switch(d_state){
@@ -562,7 +567,7 @@ static void scan_digit(Token_t *token){
             }
             case S_ZERO:{
                 if ((is_op_char(*cur_token) || is_whitespace(*cur_token) || is_comment(cur_token) || *cur_token == ';' || \
-                    *cur_token == '\0' || *cur_token == '\n') && *cur_token != '(' && *cur_token != ':'){ // Tyto dva operatory z is_op_char nechceme
+                    *cur_token == '\0' || *cur_token == '\n' || is_dot_call(cur_token)) && *cur_token != '(' && *cur_token != ':'){ // Tyto dva operatory z is_op_char nechceme
                     lexer_state.cursor = cur_token;
                     build_number(lexer_state.token_start, lexer_state.cursor, token_type, token);
                     populate_token(token, token_type, lexer_state.start_pos_x, lexer_state.start_pos_y);
@@ -595,7 +600,7 @@ static void scan_digit(Token_t *token){
             } break;
             case S_FRAC:{
                 if ((is_op_char(*cur_token) || is_whitespace(*cur_token) || is_comment(cur_token) || *cur_token == ';' || \
-                    *cur_token == '\0' || *cur_token == '\n') && *cur_token != '(' && *cur_token != ':'){ // Tyto dva operatory z is_op_char nechceme
+                    *cur_token == '\0' || *cur_token == '\n' || is_dot_call(cur_token)) && *cur_token != '(' && *cur_token != ':'){ // Tyto dva operatory z is_op_char nechceme
                     lexer_state.cursor = cur_token;
                     build_number(lexer_state.token_start, lexer_state.cursor, token_type, token);
                     populate_token(token, token_type, lexer_state.start_pos_x, lexer_state.start_pos_y);
@@ -629,7 +634,7 @@ static void scan_digit(Token_t *token){
             }break;
             case S_EXP:{
                 if ((is_op_char(*cur_token) || is_whitespace(*cur_token) || is_comment(cur_token) || *cur_token == ';' || \
-                    *cur_token == '\0' || *cur_token == '\n') && *cur_token != '(' && *cur_token != ':'){ // Tyto dva operatory z is_op_char nechceme
+                    *cur_token == '\0' || *cur_token == '\n' || is_dot_call(cur_token)) && *cur_token != '(' && *cur_token != ':'){ // Tyto dva operatory z is_op_char nechceme
                     lexer_state.cursor = cur_token;
                     build_number(lexer_state.token_start, lexer_state.cursor, token_type, token);
                     populate_token(token, token_type, lexer_state.start_pos_x, lexer_state.start_pos_y);
@@ -651,7 +656,7 @@ static void scan_digit(Token_t *token){
             }break;
             case S_D:{
                 if ((is_op_char(*cur_token) || is_whitespace(*cur_token) || is_comment(cur_token) || *cur_token == ';' || \
-                    *cur_token == '\0' || *cur_token == '\n') && *cur_token != '(' && *cur_token != ':'){ // Tyto dva operatory z is_op_char nechceme
+                    *cur_token == '\0' || *cur_token == '\n' || is_dot_call(cur_token)) && *cur_token != '(' && *cur_token != ':'){ // Tyto dva operatory z is_op_char nechceme
                     lexer_state.cursor = cur_token;
                     build_number(lexer_state.token_start, lexer_state.cursor, token_type, token);
                     populate_token(token, token_type, lexer_state.start_pos_x, lexer_state.start_pos_y);
@@ -703,7 +708,7 @@ static void next_token(Token_t* token) {
         return;
     }
 
-    // Pseudo-state to put indent
+    // Pseudo-state na vysazeni indentu
     if (lexer_state.pending_indent){
         populate_token(token, T_INDENT, lexer_state.pos_x, lexer_state.pos_y);
         lexer_state.pending_indent = false;
@@ -715,11 +720,11 @@ static void next_token(Token_t* token) {
     lexer_state.first_token_on_line = false;
 
     // Ulozime si zakladni souradnice
-    lexer_state.token_start = lexer_state.cursor; // TODO double check if this is the correct char
+    lexer_state.token_start = lexer_state.cursor;
     lexer_state.start_pos_x = lexer_state.pos_x;
     lexer_state.start_pos_y = lexer_state.pos_y;
 
-    if (*lexer_state.cursor == '\n' || *lexer_state.cursor == ';'){ // TODO bacha aby to fungovalo spravne s clean whitespaces
+    if (*lexer_state.cursor == '\n' || *lexer_state.cursor == ';'){
         populate_token(token, T_EOL, lexer_state.start_pos_x, lexer_state.start_pos_y);
         lexer_state.cursor = move_cursor(lexer_state.cursor);
         return;
@@ -738,7 +743,7 @@ static void next_token(Token_t* token) {
         return;
     }
 
-    DynString dyn_str = {0}; // TODO zkontrolovat jestli jsem to napsal dobre
+    DynString dyn_str = {0};
 
     if (*lexer_state.cursor == '_') {
         state = S_US;

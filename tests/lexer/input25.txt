@@ -1,0 +1,7 @@
+val result = 2 * factorial(readInt() + 1)
+print(toStr(result + strLength(substr("abcd", 1, 3))))
+val s = readLine()
+val d = readDouble()
+val b = readBoolean()
+val n = toInt(d) + ord(s, 0)
+print(chr(n))

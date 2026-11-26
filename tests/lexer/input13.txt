@@ -1,0 +1,10 @@
+Boolean true false
+True False TRUE FALSE trueVal false_1
+!flag !!x !(a&&b)||!c
+1==1&&2!=3||false&&true
+if !x && (y == 0 || z != 1) then
+  readBoolean()
+else if x == 0 then
+  true
+else
+  false
