@@ -758,6 +758,61 @@ static void semantic_record_function_call(AstNode_t *function)
    caller->calls = edge;
 }
 
+static DataType_t semantic_member_call(AstNode_t *node, ScopeStack_t *scopes, ScopeStack_t *global_func_table)
+{
+   AstNodeList_t *args = node->data.func_call.args;
+   
+   if (!args || !args->node || args->next)
+   {
+      error_exit(node->y, node->x, "invalid member call receiver", ERR_INTERNAL);
+      return DT_UNKNOWN;
+   }
+
+   struct
+   {
+      char *name;
+      DataType_t receiver_type;
+      DataType_t result_type;
+      Builtin_t builtin;
+   } members[] = {
+       {"toString", DT_ANY, DT_STRING, BUILTIN_TOSTR},
+       {"toInt", DT_DOUBLE, DT_INT, BUILTIN_TOINT},
+       {"floor", DT_DOUBLE, DT_DOUBLE, BUILTIN_FLOOR},
+       {"length", DT_STRING, DT_INT, BUILTIN_STRLENGTH}};
+
+   DataType_t receiver_type = semantic_expression(args->node, scopes, global_func_table);
+   
+   if (receiver_type != DT_INT && receiver_type != DT_DOUBLE && receiver_type != DT_STRING &&
+       receiver_type != DT_UNIT && receiver_type != DT_BOOL)
+   {
+      error_exit(node->y, node->x, "Cannot determine member receiver type", ERR_SEM_TYPE);
+      return DT_UNKNOWN;
+   }
+   size_t count = 4;
+
+   for (size_t i = 0; i < count; i++)
+   {
+      if (strcmp(node->data.func_call.func_name, members[i].name) != 0)
+      {
+         continue;
+      }
+
+      if (members[i].receiver_type != DT_ANY &&
+          receiver_type != members[i].receiver_type)
+      {
+         error_exit(node->y, node->x,"incompatible member receiver type", ERR_SEM_TYPE);
+         return DT_UNKNOWN;
+      }
+
+      node->data.func_call.builtin_type = members[i].builtin;
+      node->type = members[i].result_type;
+      return node->type;
+   }
+
+   error_exit(node->y, node->x, "unknown member", ERR_SYNTAX);
+   return DT_UNKNOWN;
+}
+
 // Overi existenci funkce pocet a typy argumentu a vrati navratovy typ
 DataType_t semantic_function_call(AstNode_t *node, ScopeStack_t *scopes, ScopeStack_t *global_func_table)
 {
@@ -772,6 +827,10 @@ DataType_t semantic_function_call(AstNode_t *node, ScopeStack_t *scopes, ScopeSt
    {
       error_exit(node->y, node->x, "invalid function call node", ERR_INTERNAL);
       return DT_UNKNOWN;
+   }
+   if (node->data.func_call.is_member)
+   {
+      return semantic_member_call(node, scopes, global_func_table);
    }
 
    char *name = node->data.func_call.func_name;
