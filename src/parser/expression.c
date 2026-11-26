@@ -21,8 +21,8 @@
 #include "memory.h"
 
 // order of enum matters for binary op check!!
-typedef enum { P_ADD, P_SUB, P_MUL, P_DIV, P_LT, P_LE, P_GT, P_GE,
-    P_EQ, P_NEQ, P_UMINUS, P_LPAR, P_RPAR, P_ID, P_DOLLAR, P_COUNT } PrecSym_t;
+typedef enum { P_ADD, P_SUB, P_MUL, P_DIV, P_LT, P_LE, P_GT, P_GE, P_EQ,
+    P_NEQ, P_AND, P_OR, P_NOT, P_UMINUS, P_LPAR, P_RPAR, P_ID, P_DOLLAR, P_COUNT } PrecSym_t;
     
 typedef enum { R_ERR, R_LT, R_EQ, R_GT, R_ACC } PrecRel_t;
 
@@ -37,26 +37,30 @@ typedef enum { R_ERR, R_LT, R_EQ, R_GT, R_ACC } PrecRel_t;
  * context: [prec_table with only ADD,MUL,ID,DOLLAR filled in], [PrecSym_t enum]"
  */
 
-// Priorities (spec 3): unary -,+ (right) > *,/ (left) > +,- (left) > <,<=,>,>= (none) > ==,!= (none)
+// Priorities (spec 3 + BOOLTHEN): unary -,+,! (right) > *,/ (left) > +,- (left)
+//   > <,<=,>,>= (none) > ==,!= (none) > && (left) > || (left)
 // Rows = top terminal on stack, columns = input symbol, R_ERR = syntax error
 #define E_ R_ERR
 static const PrecRel_t prec_table[P_COUNT][P_COUNT] = {
-    //top/in       +     -     *     /     <     <=    >     >=    ==    !=    u-    (     )     i     $
-    [P_ADD]    = {R_GT, R_GT, R_LT, R_LT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_SUB]    = {R_GT, R_GT, R_LT, R_LT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_MUL]    = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_DIV]    = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_LT]     = {R_LT, R_LT, R_LT, R_LT, E_,   E_,   E_,   E_,   R_GT, R_GT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_LE]     = {R_LT, R_LT, R_LT, R_LT, E_,   E_,   E_,   E_,   R_GT, R_GT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_GT]     = {R_LT, R_LT, R_LT, R_LT, E_,   E_,   E_,   E_,   R_GT, R_GT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_GE]     = {R_LT, R_LT, R_LT, R_LT, E_,   E_,   E_,   E_,   R_GT, R_GT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_EQ]     = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, E_,   E_,   R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_NEQ]    = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, E_,   E_,   R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_UMINUS] = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_LPAR]   = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_EQ, R_LT, E_  },
-    [P_RPAR]   = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, E_,   E_,   R_GT, E_,   R_GT},
-    [P_ID]     = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, E_,   E_,   R_GT, E_,   R_GT},
-    [P_DOLLAR] = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, E_,   R_LT, R_ACC},
+    //top/in       +     -     *     /     <     <=    >     >=    ==    !=    &&    ||    u-    !     (     )     i     $
+    [P_ADD]    = {R_GT, R_GT, R_LT, R_LT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_SUB]    = {R_GT, R_GT, R_LT, R_LT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_MUL]    = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_DIV]    = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_LT]     = {R_LT, R_LT, R_LT, R_LT, E_,   E_,   E_,   E_,   R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_LE]     = {R_LT, R_LT, R_LT, R_LT, E_,   E_,   E_,   E_,   R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_GT]     = {R_LT, R_LT, R_LT, R_LT, E_,   E_,   E_,   E_,   R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_GE]     = {R_LT, R_LT, R_LT, R_LT, E_,   E_,   E_,   E_,   R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_EQ]     = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, E_,   E_,   R_GT, R_GT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_NEQ]    = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, E_,   E_,   R_GT, R_GT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_AND]    = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_GT, R_GT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_OR]     = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_NOT]    = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_UMINUS] = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_LPAR]   = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_EQ, R_LT, E_  },
+    [P_RPAR]   = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, E_,   E_,   E_,   R_GT, E_,   R_GT},
+    [P_ID]     = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, E_,   E_,   E_,   R_GT, E_,   R_GT},
+    [P_DOLLAR] = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, E_,   R_LT, R_ACC},
 };
 #undef E_
 
@@ -91,6 +95,7 @@ static AstNode_t* new_id(Token_t* token );
 static AstNode_t* new_binary(AstNode_t* left, TokenType_t op, AstNode_t* right);
 static AstNode_t* new_unary(TokenType_t op, AstNode_t* right);
 static bool is_binary_op(PrecSym_t sym);
+static bool is_unary_op(PrecSym_t sym);
 
 
 static ExprStack_t* stack_init(void){
@@ -155,8 +160,8 @@ static void reduce_stack(ExprStack_t* stack, Token_t* token){
         return;
     }
 
-    // E -> -E
-    if (n == 2 && popped[1].kind == ITEM_TERM && popped[1].sym == P_UMINUS
+    // E -> op E
+    if (n == 2 && popped[1].kind == ITEM_TERM && is_unary_op(popped[1].sym)
                && popped[0].kind == ITEM_NONTERM) {
         if (popped[1].op == T_ADD)
             stack_push(stack, item_nonterm(popped[0].node));
@@ -215,10 +220,14 @@ static PrecSym_t token_to_index(Token_t* token){
     case T_GE:  return P_GE;
     case T_EQ:  return P_EQ;
     case T_NEQ: return P_NEQ;
+    case T_AND: return P_AND;
+    case T_OR:  return P_OR;
+    case T_NOT: return P_NOT;
     case T_LPAR: return P_LPAR;
     case T_RPAR: return P_RPAR;
     case T_ID: case T_INTLIT: case T_DLIT:
     case T_STRLIT:
+    case T_TRUE: case T_FALSE:
         return P_ID;
 
     default:
@@ -249,6 +258,7 @@ AstNode_t* parse_expression(Token_t* cur_token){
         AstNode_t* leaf = NULL;
 
         // '+'/'-' is unary unless it is located right after an operand
+        // '!' doesn't need this check since it's unary only
         StackItem_t* last = &stack->items[stack->top - 1];
         bool after_operand = last->kind == ITEM_NONTERM || (last->kind == ITEM_TERM && (last->sym == P_ID || last->sym == P_RPAR));
 
@@ -321,6 +331,16 @@ static AstNode_t* new_id(Token_t* token){
         node->type = DT_STRING;
         node->data.literal.str_val = token->val.str_val;
         return node;
+    case T_TRUE:
+        node = ast_new_node(AST_LIT_BOOL, token->pos_x, token->pos_y);
+        node->type = DT_BOOL;
+        node->data.literal.int_val = 1;
+        return node;
+    case T_FALSE:
+        node = ast_new_node(AST_LIT_BOOL, token->pos_x, token->pos_y);
+        node->type = DT_BOOL;
+        node->data.literal.int_val = 0;
+        return node;
     case T_ID:{
 
         // T_ID is part of function call
@@ -345,7 +365,11 @@ static AstNode_t* new_id(Token_t* token){
 
 
 static bool is_binary_op(PrecSym_t sym){ 
-    return sym <= P_NEQ; 
+    return sym <= P_OR; 
+}
+
+static bool is_unary_op(PrecSym_t sym){
+    return sym == P_UMINUS || sym == P_NOT;
 }
 
 static AstNode_t* new_binary(AstNode_t* left, TokenType_t op, AstNode_t* right){
