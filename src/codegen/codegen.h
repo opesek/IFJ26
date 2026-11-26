@@ -1,12 +1,12 @@
 /**
- * 
- * File: codegen.h
- * Author: Julius Kundrat
- * Reviewer: Matyas Vrnak, Adam Frydek, Ondra Pesek
- * Date: 06.10.26
- * 
- * Description: Declares generate_code function, which seves as the entry point of generating code from AST
- * 
+ *
+ * Súbor: codegen.h
+ * Autor: Julius Kundrat
+ * Recenzenti: Matyas Vrnak, Adam Frydek, Ondra Pesek
+ * Dátum: 06.10.26
+ *
+ * Popis: Deklaruje funkciu generate_code, ktorá slúži ako vstupný bod generovania kódu z AST
+ *
  */
 
 #ifndef CODEGEN_H
@@ -14,8 +14,8 @@
 
 #include "ast.h"
 
-/// @brief Generates IFJCode26 code from AST
-/// @param root root node of the AST
+/// @brief Vygeneruje kód IFJcode26 z AST
+/// @param root Koreňový uzol AST
 void generate_code(AstNode_t* root);
 
 #endif
