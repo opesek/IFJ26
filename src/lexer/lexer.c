@@ -54,7 +54,7 @@ typedef struct{
 static lexer_state_t lexer_state = {
     .cursor = NULL,
     .pos_y = 1,
-    .pos_x = 0,
+    .pos_x = 1,
     .indent_stack = {0},
     .indent_top = 0,
     .pending_dedents = 0,
