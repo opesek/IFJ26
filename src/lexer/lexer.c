@@ -223,13 +223,6 @@ static char *clear_whitespaces(char *cursor){ // TODO predelat na FSM
 
     white_space_t state = S_WHITE;
 
-    if (is_comment(cursor) == ONE_LINE_COMMENT){
-        state = S_ONE_COMMENT;
-    } else if (is_comment(cursor) == MULTI_LINE_COMMENT){
-        state = S_MULTI_COMMENT;
-        cursor = move_cursor(cursor);
-    }
-
     bool do_eol = false;
     int spaces = 0;
     while (1){
