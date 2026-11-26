@@ -752,7 +752,8 @@ static void next_token(Token_t* token) {
                 return;
             } break;
             case S_AT:{
-                if (is_whitespace(*lexer_state.cursor) || is_comment(lexer_state.cursor) || *lexer_state.cursor == '\n'){
+                if (is_whitespace(*lexer_state.cursor) || is_comment(lexer_state.cursor) || \
+                    *lexer_state.cursor == '\n' || *lexer_state.cursor == '\0'){
                     int len = lexer_state.cursor - lexer_state.token_start;
                     if (len == 5 && memcmp(lexer_state.token_start, "@main", 5) == 0){
                         populate_token(token, T_MAIN, lexer_state.start_pos_x, lexer_state.start_pos_y);
