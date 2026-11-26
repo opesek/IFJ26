@@ -25,6 +25,7 @@ typedef enum {
    T_LPAR, T_RPAR, T_COL, T_COMMA,
    T_ASS, T_DOT,
    T_AND, T_OR, T_NOT,
+   T_TRUE, T_FALSE,
 
    T_ID,
    T_INTLIT, T_DLIT, T_STRLIT, T_ULIT,
