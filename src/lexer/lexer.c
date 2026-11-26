@@ -51,12 +51,14 @@ typedef struct{
     int comment_depth; // pocet vnorenych komentaru
 
     bool multiline_comment; // pokud je komentar na vice radku tak za nim nic nesmi byt
+
+    bool need_eol_before_eof; // Pokud skoncil soubor na konci tokenu, musime spustit jeste jeden EOL
 } lexer_state_t;
 
 static lexer_state_t lexer_state = {
     .cursor = NULL,
     .pos_y = 1,
-    .pos_x = 0,
+    .pos_x = 1,
     .indent_stack = {0},
     .indent_top = 0,
     .pending_dedents = 0,
@@ -66,6 +68,7 @@ static lexer_state_t lexer_state = {
     .paren_depth = 0,
     .comment_depth = 0,
     .multiline_comment = false,
+    .need_eol_before_eof = false,
 };
 
 
@@ -104,6 +107,7 @@ static char *token_keywords[] = {
     "==", "!=",
     "(", ")", ":", ",",
     "=", ".",
+    "&&", "||", "!",
     
     NULL
 };
@@ -134,26 +138,35 @@ static char *read_file(FILE *fp) {
         fp = stdin;
     }
 
-    // TODO change from fseek in case they call it from stdin
-    fseek(fp, 0, SEEK_END);
-    long file_size = ftell(fp);
-    fseek(fp, 0, SEEK_SET);
+    DynString buf = {0};
+    dyn_init(&buf);
 
-    char *buffer = mem_alloc(file_size + 1);
+    int ch;
+    while ((ch = fgetc(fp)) != EOF) {
+        dyn_append(&buf, (char)ch);
+    }
+
+    char *buffer = mem_alloc(buf.str_len + 1);
     if (buffer == NULL) {
+        dyn_free(&buf);
         error_exit(-1, -1, "memory allocation failed", ERR_INTERNAL);
     }
 
-    size_t bytes_read = fread(buffer, 1, file_size, fp);
-    buffer[bytes_read] = '\0';
+    if (buf.str_len > 0) {
+        memcpy(buffer, buf.str, buf.str_len);
+    }
+    buffer[buf.str_len] = '\0';
+    dyn_free(&buf);
 
     return buffer;
 }
 
-
-static void close_file(FILE *fp){
-    fclose(fp);
+static void close_file(FILE *fp) {
+    if (fp != NULL && fp != stdin) {
+        fclose(fp);
+    }
 }
+
 // Pomocna funkce na nalezeni TokenType_t tokenu, mame spravne serazene token_keywords vuci TokenType_T
 static TokenType_t find_token_type(char *str){
     for (int i = 0; token_keywords[i] != NULL; i++){
@@ -187,11 +200,11 @@ static char *move_cursor(char *cursor){
 
 // Pomocna funkce co preskoci vsechny znaky ktere se maji preskocit, popripade se vrati zpatky o jeden znak pokud je to potreba
 static bool is_whitespace(char c) {
+    if (lexer_state.first_token_on_line)
+        return (c == ' ' || c == '\r' || c == '\n');
+
     if (lexer_state.paren_depth > 0)
         return (c == ' ' || c == '\t' || c == '\r' || c == '\n');
-
-    if (lexer_state.first_token_on_line)
-        return (c == ' ' || c == '\r' || c == '\n'); // TODO muze tam byt \r ?
 
     return (c == ' ' || c == '\t' || c == '\r');
 }
@@ -215,13 +228,6 @@ static char *clear_whitespaces(char *cursor){ // TODO predelat na FSM
 
     white_space_t state = S_WHITE;
 
-    if (is_comment(cursor) == ONE_LINE_COMMENT){
-        state = S_ONE_COMMENT;
-    } else if (is_comment(cursor) == MULTI_LINE_COMMENT){
-        state = S_MULTI_COMMENT;
-        cursor = move_cursor(cursor);
-    }
-
     bool do_eol = false;
     int spaces = 0;
     while (1){
@@ -238,6 +244,7 @@ static char *clear_whitespaces(char *cursor){ // TODO predelat na FSM
                     spaces = 0;
                     state = S_ONE_COMMENT;
                 } else if (is_comment(cursor) == MULTI_LINE_COMMENT){
+                    cursor = move_cursor(cursor);
                     state = S_MULTI_COMMENT;
                 } else if (lexer_state.first_token_on_line){
                     // Jestli jsme se zastavili na tabulatoru je to chyba
@@ -250,10 +257,12 @@ static char *clear_whitespaces(char *cursor){ // TODO predelat na FSM
                     }
 
                     // Pokud jsme v zavorkach, musime mit vic mezer na zacatku
-                    if (lexer_state.paren_depth > 0){
-                        if (spaces <= lexer_state.logical_line_indent){
-                            error_exit(lexer_state.pos_y, lexer_state.pos_x, "not enough spaces, minimum is the indent of last logical line", ERR_LEXICAL);
+                    if (lexer_state.paren_depth > 0) {
+                        if (*cursor != '\0' && spaces <= lexer_state.logical_line_indent) {
+                            error_exit(lexer_state.pos_y, lexer_state.pos_x,
+                                    "not enough spaces, minimum is the indent of last logical line", ERR_LEXICAL);
                         }
+                        lexer_state.first_token_on_line = false;
                         return cursor;
                     } else if (lexer_state.paren_depth == 0){
                         lexer_state.logical_line_indent = spaces;
@@ -320,6 +329,20 @@ static char *clear_whitespaces(char *cursor){ // TODO predelat na FSM
                     }
                 }
 
+                if (lexer_state.multiline_comment) {
+                    lexer_state.multiline_comment = false;
+                    while (*cursor == ' ' || *cursor == '\t' || *cursor == '\r') {
+                        cursor = move_cursor(cursor);
+                    }
+                    if (is_comment(cursor) == ONE_LINE_COMMENT) {
+                        state = S_ONE_COMMENT;
+                        continue;
+                    } else if (*cursor != '\n' && *cursor != '\0') {
+                        error_exit(lexer_state.pos_y, lexer_state.pos_x,
+                                   "tokens are not allowed after multiline block comment", ERR_LEXICAL);
+                    }
+                }
+
                 state = S_WHITE;
                 if (do_eol)
                     lexer_state.first_token_on_line = false;
@@ -368,6 +391,8 @@ static void populate_token(Token_t* token, TokenType_t token_type, int pos_x, in
             token->type = find_token_type(str);
             token->pos_x = pos_x;
             token->pos_y = pos_y;
+
+            lexer_state.need_eol_before_eof = true; // odesel realny token, potrebujeme EOL
             return;
         } break;
         default:
@@ -377,6 +402,12 @@ static void populate_token(Token_t* token, TokenType_t token_type, int pos_x, in
     token->type = token_type;
     token->pos_x = pos_x;
     token->pos_y = pos_y;
+
+    if (token_type == T_EOL) {
+        lexer_state.need_eol_before_eof = false;
+    } else if (token_type != T_INDENT && token_type != T_DEDENT && token_type != T_EOF) {
+        lexer_state.need_eol_before_eof = true;
+    }
 }
 
 // Funkce na urceni operatoru
@@ -504,7 +535,9 @@ static void scan_digit(Token_t *token){
                     populate_token(token, token_type, lexer_state.start_pos_x, lexer_state.start_pos_y);
                     return;
                 }*/
-            } // break; todo vymyslet at si neztezuje compiler
+
+                __attribute__((fallthrough));
+            }
             case S_ZERO:{
                 if ((is_op_char(*cur_token) || is_whitespace(*cur_token) || is_comment(cur_token) || *cur_token == ';' || \
                     *cur_token == '\0' || *cur_token == '\n') && *cur_token != '(' && *cur_token != ':'){ // Tyto dva operatory z is_op_char nechceme
@@ -630,8 +663,21 @@ static void next_token(Token_t* token) {
     }
 
     // Pseudo-state EOF
-    if (*lexer_state.cursor == '\0'){
-        populate_token(token, T_EOF, lexer_state.start_pos_x, lexer_state.start_pos_y);
+    if (*lexer_state.cursor == '\0') {
+        // Jestli musime vypustit EOL, tak ho vypustime
+        if (lexer_state.need_eol_before_eof) {
+            lexer_state.need_eol_before_eof = false;
+            populate_token(token, T_EOL, lexer_state.pos_x, lexer_state.pos_y);
+            return;
+        }
+
+        // Jestli soubor skoncil na konci radu neb \n, vypustime DEDENT tokeny takto
+        if (lexer_state.indent_top > 0) {
+            lexer_state.indent_top--;
+            populate_token(token, T_DEDENT, lexer_state.pos_x, lexer_state.pos_y);
+            return;
+        }
+        populate_token(token, T_EOF, lexer_state.pos_x, lexer_state.pos_y);
         return;
     }
 
@@ -713,7 +759,8 @@ static void next_token(Token_t* token) {
                 return;
             } break;
             case S_AT:{
-                if (is_whitespace(*lexer_state.cursor) || is_comment(lexer_state.cursor) || *lexer_state.cursor == '\n'){
+                if (is_whitespace(*lexer_state.cursor) || is_comment(lexer_state.cursor) || \
+                    *lexer_state.cursor == '\n' || *lexer_state.cursor == '\0'){
                     int len = lexer_state.cursor - lexer_state.token_start;
                     if (len == 5 && memcmp(lexer_state.token_start, "@main", 5) == 0){
                         populate_token(token, T_MAIN, lexer_state.start_pos_x, lexer_state.start_pos_y);
@@ -740,7 +787,7 @@ static void next_token(Token_t* token) {
                 // Pokud posledni tri znaky byli uvozovky nebo je aktualni znak '\0' tak konec stringu nebo error
                 if (*lexer_state.cursor == '"' && *(lexer_state.cursor + 1) == '"' \
                     && *(lexer_state.cursor + 2) == '"' && *(lexer_state.cursor + 3) != '"'){
-                    char *strlit = mem_alloc(dyn_str.str_len); // Bez 1 uvozovky na konci (pred nama jsou jeste 2)
+                    char *strlit = mem_alloc(dyn_str.str_len + 1); // Bez 1 uvozovky na konci (pred nama jsou jeste 2)
                     strncpy(strlit, dyn_str.str, dyn_str.str_len);
                     strlit[dyn_str.str_len] = '\0'; // Nastavime vlastni null terminator na konec
                     token->val.str_val = strlit;
@@ -774,8 +821,9 @@ static void next_token(Token_t* token) {
                     }
                     append_char = decoded;
                 } else if (*lexer_state.cursor == '"'){
-                    char *strlit = mem_alloc(dyn_str.str_len);
+                    char *strlit = mem_alloc(dyn_str.str_len+1);
                     strncpy(strlit, dyn_str.str, dyn_str.str_len);
+                    strlit[dyn_str.str_len] = '\0';
                     token->val.str_val = strlit;
                     populate_token(token, T_STRLIT, lexer_state.start_pos_x, lexer_state.start_pos_y);
                     dyn_free(&dyn_str);
