@@ -5,7 +5,8 @@
  * Reviewer: ?
  * Date: 06.10.26
  * 
- * Description: Entry point of the IFJ26 compiler
+ * Description: Vstupní bod IFJ překladače. Čte zdrojový kód z stdin, spustí parser, sémantickou analýzu
+ * a generátor kódu, a vytiskne IFJcode26 na stdout.
  * 
  */
 

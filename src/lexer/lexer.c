@@ -5,7 +5,11 @@
  * Reviewer: Matyáš Vrňák
  * Date: 06.10.26
  * 
- * Description: 
+ * Description: lexikální analyzátor, Načte celý zdrojový soubor do paměti a pomocí konečného automatu
+ * z něj na požádání vytváří tokeny pro parser. Kromě identifikátorů, klíčových slov, operátorů a literálů
+ * zpracovává i odsazení pomocí zásobníku a generuje tokeny T_INDENT a T_DEDENT. 
+ * Přeskakuje bílé znaky a komentáře (včetně vnořených víceřádkových).
+ * Rozhraní: lexer_init(), get_token(), peek_token().
  * 
  */
 

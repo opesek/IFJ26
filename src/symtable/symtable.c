@@ -44,11 +44,13 @@ static int get_height(AVLNode_t* node){
     return node->height;
 }
 
+// recursively updates node's height
 static void update_height(AVLNode_t* node){
     if (!node) return;
     node->height = 1 + max_int(get_height(node->left), get_height(node->right));
 }
 
+// >0 : left-heavy, <0 : right-heavy, 0 : balanced
 static int get_balance_factor(AVLNode_t* node){
     if (!node) return 0;
     return get_height(node->left) - get_height(node->right);
@@ -158,7 +160,7 @@ static bool symtable_insert(AVLNode_t** root, SymbolData_t* data){
     return was_inserted;
 }
 
-
+// Traverses AVL tree and returns SymbolData of the key or returns NULL if key is not found
 static SymbolData_t* symtable_search(AVLNode_t* root, const char* key){
     if(!root || !key) return NULL;
 
@@ -232,7 +234,7 @@ bool scopestack_insert(ScopeStack_t* stack, SymbolData_t* data){
     return symtable_insert(&stack->head->symtable, data);
 }
 
-
+// Searches symtables of all frames
 SymbolData_t* scopestack_lookup(ScopeStack_t* stack, const char* key){
     if (!stack || !stack->head) return NULL;
 
@@ -249,6 +251,7 @@ SymbolData_t* scopestack_lookup(ScopeStack_t* stack, const char* key){
     return data;
 }
 
+// Searches symtable in the head frame
 SymbolData_t* scopestack_lookup_current(ScopeStack_t* stack, const char* key){
     if (!stack || !stack->head) return NULL;
     
