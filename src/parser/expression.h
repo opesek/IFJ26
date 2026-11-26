@@ -1,13 +1,13 @@
 /**
- * 
- * File: expression.h
- * Author: Július Kundrát
- * Reviewer: Matyáš Vrňák
- * Date: 06.10.26
- * 
- * Description: Interface of the expression parser. Declares parse_expression(), which is called by the parser
- * to parse an expression using precedence analysis and return it as an AST subtree.
- * 
+ *
+ * Súbor: expression.h
+ * Autor: Július Kundrát
+ * Recenzent: Matyáš Vrňák
+ * Dátum: 06.10.26
+ *
+ * Popis: Rozhranie parsera výrazov. Deklaruje parse_expression(), ktorú volá parser
+ * na spracovanie výrazu pomocou precedenčnej analýzy a vráti ho ako podstrom AST.
+ *
  */
 
 #ifndef EXPRESSION_H_
@@ -16,8 +16,9 @@
 #include "token.h"
 #include "ast.h"
 
-/// @brief Parses an expression
-/// @return Pointer to the AST node representing the parsed expression
+/// @brief Spracuje výraz
+/// @param cur_token Ukazovateľ na aktuálny token
+/// @return Ukazovateľ na uzol AST reprezentujúci spracovaný výraz
 AstNode_t* parse_expression(Token_t* cur_token);
 
 

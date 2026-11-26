@@ -1,13 +1,13 @@
 /**
- * 
- * File: ast.h
- * Author: Julius Kundrat
- * Reviewer: Matyas Vrnak, Adam Frýdek, Ondřej Pešek
- * Date: 19.10.26
- * 
- * Description: Definuje strukturu AST (AstNode_t s unionem dat podle druhu uzlu), seznam uzlů,
- * datové typy, vestavěné funkce a funkce pro vytváření uzlů a seznamů.
- * 
+ *
+ * Súbor: ast.h
+ * Autor: Julius Kundrat
+ * Recenzent: Matyas Vrnak, Adam Frýdek, Ondřej Pešek
+ * Dátum: 19.10.26
+ *
+ * Popis: Definuje štruktúru AST (AstNode_t s úniou dát podľa druhu uzla), zoznam uzlov,
+ * dátové typy, vstavané funkcie a funkcie na vytváranie uzlov a zoznamov.
+ *
  */
 
 #ifndef AST_H
@@ -36,10 +36,10 @@ typedef enum {
 } AstNodeKind_t;
 
 typedef enum {
-    BUILTIN_NONE, // user function
+    BUILTIN_NONE, // používateľská funkcia
     BUILTIN_PRINT, BUILTIN_READLINE, BUILTIN_READINT, BUILTIN_READDOUBLE,
     BUILTIN_TOSTR, BUILTIN_TOINT, BUILTIN_STRLENGTH, BUILTIN_SUBSTR,
-    BUILTIN_ORD, BUILTIN_CHR, BUILTIN_READBOOLEAN
+    BUILTIN_ORD, BUILTIN_CHR, BUILTIN_READBOOLEAN, BUILTIN_FLOOR
 } Builtin_t;
 
 
@@ -57,7 +57,7 @@ struct AstNode {
 
     union {
         // AST_PROGRAM
-        struct { 
+        struct {
             AstNodeList_t *funcs;
             AstNodeList_t *imports;
         } program;
@@ -68,7 +68,7 @@ struct AstNode {
         } import;
 
         // AST_BLOCK
-        struct { 
+        struct {
             AstNodeList_t *statements;
         } block;
 
@@ -94,14 +94,14 @@ struct AstNode {
             char *cg_name;
             bool is_mutable;          // true = var, false = val
             DataType_t decl_type;
-            AstNode_t *init_expr;       // Expression or AST_FUNC_CALL
+            AstNode_t *init_expr;
         } decl;
 
         // AST_ASSIGN
         struct {
             char *name;
             char *cg_name;
-            AstNode_t *value_expr;      // Expression or AST_FUNC_CALL
+            AstNode_t *value_expr;
         } assign;
 
         // AST_IF
@@ -118,8 +118,8 @@ struct AstNode {
         } while_stmt;
 
         // AST_RETURN
-        struct { 
-            AstNode_t *expr; 
+        struct {
+            AstNode_t *expr;
         } ret_stmt;
 
         // AST_FUNC_CALL
@@ -127,17 +127,18 @@ struct AstNode {
             char *func_name;
             AstNodeList_t *args;
             Builtin_t builtin_type;
+            bool is_member;
         } func_call;
 
         // AST_BIN_OP / AST_UN_OP
         struct {
             TokenType_t op;
-            AstNode_t *left;
-            AstNode_t *right;           // NULL for unary operator
+            AstNode_t *left;           // NULL pre unárny operátor
+            AstNode_t *right;
         } expr;
 
         // AST_INT2FLOAT
-        struct { 
+        struct {
             AstNode_t *operand;
         } conv;
 
@@ -147,9 +148,9 @@ struct AstNode {
             char* cg_name;
         } var_reference;
 
-        // Literals
+        // Literály
         struct {
-            int int_val;  // TODO other datatypes
+            int int_val;  // TODO ďalšie dátové typy
             double double_val;
             char *str_val;
         } literal;
@@ -157,22 +158,22 @@ struct AstNode {
     } data;
 };
 
-///-----AST functions-----
+///-----Funkcie pre AST-----
 
-/// @brief Creates a new AST node with the specified kind and line number
-/// @param kind The kind of the AST node
-/// @param pos_x The position of cursor on x axis
-/// @param pos_y The position of cursor on y axis
-/// @return Pointer to the newly created AST node
+/// @brief Vytvorí nový uzol AST so zadaným druhom a pozíciou
+/// @param kind Druh uzla AST
+/// @param pos_x Pozícia kurzora na osi x
+/// @param pos_y Pozícia kurzora na osi y
+/// @return Ukazovateľ na novovytvorený uzol AST
 AstNode_t* ast_new_node(AstNodeKind_t kind, int pos_x, int pos_y);
 
-/// @brief Creates a new empty AST node list 
-/// @return Pointer to the newly created AST node list
+/// @brief Vytvorí nový prázdny zoznam uzlov AST
+/// @return Ukazovateľ na novovytvorený zoznam uzlov AST
 AstNodeList_t* ast_new_list();
 
-/// @brief Appends an AST node to either unpopulated node or links a new list to the end of AstNodeList_t, also check if its NULL and makes a new list at the beginning
-/// @param list Pointer to the pointer of the AST node list
-/// @param node Pointer to the AST node to be appended
+/// @brief Pridá uzol AST buď do ešte neobsadeného prvku, alebo pripojí nový prvok na koniec AstNodeList_t; ak je zoznam NULL, vytvorí na začiatku nový zoznam
+/// @param list Ukazovateľ na ukazovateľ na zoznam uzlov AST
+/// @param node Ukazovateľ na uzol AST, ktorý sa má pridať
 void ast_list_append(AstNodeList_t** list, AstNode_t* node);
 
 #endif
