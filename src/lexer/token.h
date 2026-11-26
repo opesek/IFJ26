@@ -5,7 +5,7 @@
  * Reviewer: Matyáš Vrňák
  * Date: 06.10.26
  * 
- * Description: 
+ * Description: Definuje štruktúru Token_t, ktorá obsahuje typ tokenu a jeho údaje, a v prípade literálu aj jeho hodnotu.
  * 
  */
 

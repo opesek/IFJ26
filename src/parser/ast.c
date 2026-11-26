@@ -1,3 +1,15 @@
+/**
+ * 
+ * File: ast.c
+ * Author: Matyas Vrnak
+ * Reviewer: Adam Frýdek, Ondřej Pešek, Július Kundrát
+ * Date: 19.10.26
+ * 
+ * Description: Implementace funkcí pro práci s AST. Obsahuje vytváření nových uzlů a seznamů uzlů
+ * a přidávání uzlu na konec seznamu.
+ * 
+ */
+
 #include "ast.h"
 #include "memory.h"
 #include "ifj_error.h"
