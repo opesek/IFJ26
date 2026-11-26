@@ -72,10 +72,10 @@ static void emit_op(AstNode_t* expr){
     switch (expr->data.expr.op){
     case T_ADD:
         if(expr->type == DT_STRING){
-            emit("POPS LF@%%t2");
-            emit("POPS LF@%%t1");
-            emit("CONCAT LF@%%t1 LF@%%t1 LF@%%t2");
-            emit("PUSHS LF@%%t1");
+            emit("POPS GF@%%t2");
+            emit("POPS GF@%%t1");
+            emit("CONCAT GF@%%t1 GF@%%t1 GF@%%t2");
+            emit("PUSHS GF@%%t1");
             break;
         }
         emit("ADDS");
@@ -96,6 +96,8 @@ static void emit_op(AstNode_t* expr){
     case T_LE: emit("GTS"); emit("NOTS"); break;
     case T_GE: emit("LTS"); emit("NOTS"); break;
     case T_NEQ: emit("EQS"); emit("NOTS"); break;
+    // AND/OR are handled in gen_expr() due to short-circuit
+
     default:
         error_exit(-1, -1, "Unknown operator in 'emit_op()'", ERR_INTERNAL);
         break;
@@ -219,6 +221,9 @@ static void gen_program(AstNode_t* node){
     // required main entry point
     emit("");
     emit("# --- ENTRY POINT ---");
+    emit("DEFVAR GF@%%t1");
+    emit("DEFVAR GF@%%t2");
+    emit("DEFVAR GF@%%trash");
     emit("CALL $%s", main_func->node->data.function.name);
     emit("EXIT int@0");
 
@@ -247,10 +252,6 @@ static void gen_function(AstNode_t* node){
     emit("LABEL $%s", node->data.function.name);
     emit("CREATEFRAME");
     emit("PUSHFRAME");
-
-    emit("DEFVAR LF@%%t1");
-    emit("DEFVAR LF@%%t2");
-    emit("DEFVAR LF@%%trash");
     
     get_decls(node->data.function.body_block->data.block.statements);
     pop_params(node->data.function.params);
@@ -291,12 +292,12 @@ static void gen_call(AstNode_t* node){
         // special case for Unit type
         gen_expr(arg->node);
         if(arg->node->type == DT_UNIT){
-            emit("POPS LF@%%trash");
+            emit("POPS GF@%%trash");
             emit("WRITE string@()");
         } 
         else{
-            emit("POPS LF@%%t1");
-            emit("WRITE LF@%%t1");
+            emit("POPS GF@%%t1");
+            emit("WRITE GF@%%t1");
         }
         emit("PUSHS nil@nil");
         break;
@@ -308,6 +309,9 @@ static void gen_call(AstNode_t* node){
         break;
     case BUILTIN_READDOUBLE:
         gen_read("float", "0x0p+0");
+        break;
+    case BUILTIN_READBOOLEAN:
+        gen_read("bool", "false");
         break;
     case BUILTIN_TOSTR:
         gen_expr(arg->node);
@@ -328,7 +332,7 @@ static void gen_call(AstNode_t* node){
         case DT_INT: emit("INT2STRS"); break;
         case DT_STRING: break;
         case DT_UNIT:
-            emit("POPS LF@%%trash");
+            emit("POPS GF@%%trash");
             emit("PUSHS string@()");
             break;
         default:
@@ -343,9 +347,9 @@ static void gen_call(AstNode_t* node){
         break;
     case BUILTIN_STRLENGTH:
         gen_expr(arg->node);
-        emit("POPS LF@%%t1");
-        emit("STRLEN LF@%%t2 LF@%%t1");
-        emit("PUSHS LF@%%t2");
+        emit("POPS GF@%%t1");
+        emit("STRLEN GF@%%t2 GF@%%t1");
+        emit("PUSHS GF@%%t2");
         break;
     case BUILTIN_SUBSTR:
         while(arg){
@@ -480,12 +484,12 @@ static void gen_ord(void){
 static void gen_read(const char* type, const char* fallback){
     int id = label_cnt++;
 
-    emit("READ LF@%%t1 %s", type);
+    emit("READ GF@%%t1 %s", type);
     // READ returns nil on EOF, wrong-format, out-of-range -> must return fallback ("", 0, 0.0) 
-    emit("JUMPIFNEQ $read$%d$ok LF@%%t1 nil@nil", id);
-    emit("MOVE LF@%%t1 %s@%s", type, fallback);
+    emit("JUMPIFNEQ $read$%d$ok GF@%%t1 nil@nil", id);
+    emit("MOVE GF@%%t1 %s@%s", type, fallback);
     emit("LABEL $read$%d$ok", id);
-    emit("PUSHS LF@%%t1");
+    emit("PUSHS GF@%%t1");
 }
 
 
@@ -506,7 +510,7 @@ static void gen_statement(AstNode_t* stmt){
 
     if(is_expr_kind(stmt->kind)){
         gen_expr(stmt);
-        emit("POPS LF@%%trash");
+        emit("POPS GF@%%trash");
         return;
     }
 
@@ -532,6 +536,10 @@ static void gen_statement(AstNode_t* stmt){
         gen_block(stmt->data.if_stmt.then_block);
         
         if(stmt->data.if_stmt.else_block){
+
+            if(stmt->data.if_stmt.else_block->kind != AST_BLOCK)
+                error_exit(-1, -1, "else branch is not a block in 'gen_statement()'", ERR_INTERNAL);
+
             emit("JUMP $if$%d$end", id); // after then block -> jump to end
             emit("LABEL $if$%d$else", id);
 
@@ -561,7 +569,7 @@ static void gen_statement(AstNode_t* stmt){
         else emit("PUSHS nil@nil");
 
         if(cur_function->data.function.ret_type == DT_UNIT && stmt->data.ret_stmt.expr){
-            emit("POPS LF@%%trash");
+            emit("POPS GF@%%trash");
             emit("PUSHS nil@nil");
         }
         // required epilogue
@@ -593,19 +601,43 @@ static void gen_expr(AstNode_t* expr){
         gen_call(expr);
         break;
     case AST_BIN_OP:
+
+        // allows short-circuit evaluation by conditional jumping
+        if(expr->data.expr.op == T_AND || expr->data.expr.op == T_OR){
+            int id = label_cnt++;
+            // skip when "true || xxx" and "false && xxx"
+            char* stop = (expr->data.expr.op == T_AND) ? "false" : "true";
+
+            gen_expr(expr->data.expr.left);
+            emit("PUSHS bool@%s", stop);
+            emit("JUMPIFEQS $sc$%d$short", id);
+            gen_expr(expr->data.expr.right);
+            emit("JUMP $sc$%d$end", id);
+
+            emit("LABEL $sc$%d$short", id);
+            emit("PUSHS bool@%s", stop);
+            emit("LABEL $sc$%d$end", id);
+
+            break;
+        }
+
         gen_expr(expr->data.expr.left);
         gen_expr(expr->data.expr.right);
         emit_op(expr);
         break;
     case AST_UN_OP:
         if(expr->data.expr.op == T_SUB){
-            gen_expr(expr->data.expr.left);
+            gen_expr(expr->data.expr.right);
             if(expr->type == DT_DOUBLE) emit("PUSHS float@-0x1p+0");
             else emit("PUSHS int@-1");
             emit("MULS");
         }
-        else if (expr->data.expr.op == T_ADD){ // TODO: add '!' branch
-            gen_expr(expr->data.expr.left);
+        else if (expr->data.expr.op == T_NOT){
+            gen_expr(expr->data.expr.right);
+            emit("NOTS");
+        }
+        else if (expr->data.expr.op == T_ADD){
+            gen_expr(expr->data.expr.right);
         }else{
             error_exit(-1, -1, "Unsupported unary operator in 'gen_expr()'", ERR_INTERNAL);
         }
