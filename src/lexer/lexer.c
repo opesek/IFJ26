@@ -133,26 +133,35 @@ static char *read_file(FILE *fp) {
         fp = stdin;
     }
 
-    // TODO change from fseek in case they call it from stdin
-    fseek(fp, 0, SEEK_END);
-    long file_size = ftell(fp);
-    fseek(fp, 0, SEEK_SET);
+    DynString buf = {0};
+    dyn_init(&buf);
 
-    char *buffer = mem_alloc(file_size + 1);
+    int ch;
+    while ((ch = fgetc(fp)) != EOF) {
+        dyn_append(&buf, (char)ch);
+    }
+
+    char *buffer = mem_alloc(buf.str_len + 1);
     if (buffer == NULL) {
+        dyn_free(&buf);
         error_exit(-1, -1, "memory allocation failed", ERR_INTERNAL);
     }
 
-    size_t bytes_read = fread(buffer, 1, file_size, fp);
-    buffer[bytes_read] = '\0';
+    if (buf.str_len > 0) {
+        memcpy(buffer, buf.str, buf.str_len);
+    }
+    buffer[buf.str_len] = '\0';
+    dyn_free(&buf);
 
     return buffer;
 }
 
-
-static void close_file(FILE *fp){
-    fclose(fp);
+static void close_file(FILE *fp) {
+    if (fp != NULL && fp != stdin) {
+        fclose(fp);
+    }
 }
+
 // Pomocna funkce na nalezeni TokenType_t tokenu, mame spravne serazene token_keywords vuci TokenType_T
 static TokenType_t find_token_type(char *str){
     for (int i = 0; token_keywords[i] != NULL; i++){
