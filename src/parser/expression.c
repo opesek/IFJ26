@@ -56,8 +56,8 @@ typedef enum { R_ERR, R_LT, R_EQ, R_GT, R_ACC } PrecRel_t;
  * Priorities from the specs (highest first):
  * (unary -, +), (*, /), (+, -), (<, <=, >, >=), (==, !=)
  *
- * context: [prec_table with only ADD,MUL,ID,DOLLAR filled in], [PrecSym_t
- * enum]"
+ * context: [prec_table with only ADD,MUL,ID,DOLLAR filled in], [PrecSym_t enum]"
+ * 
  */
 
 // Priority (zadanie, kap. 3 + BOOLTHEN): postfixový člen .id (VALMEM) > unárne
@@ -68,46 +68,26 @@ typedef enum { R_ERR, R_LT, R_EQ, R_GT, R_ACC } PrecRel_t;
 // syntaktická chyba
 #define E_ R_ERR
 static const PrecRel_t prec_table[P_COUNT][P_COUNT] = {
-    // vrch/vst.    +     -     *     /     <     <=    >     >=    ==    != &&
-    // ||    !     u-    .id   (     )     i     $
-    [P_ADD] = {R_GT, R_GT, R_LT, R_LT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT,
-               R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_SUB] = {R_GT, R_GT, R_LT, R_LT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT,
-               R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_MUL] = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT,
-               R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_DIV] = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT,
-               R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_LT] = {R_LT, R_LT, R_LT, R_LT, E_, E_, E_, E_, R_GT, R_GT, R_GT, R_GT,
-              R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_LE] = {R_LT, R_LT, R_LT, R_LT, E_, E_, E_, E_, R_GT, R_GT, R_GT, R_GT,
-              R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_GT] = {R_LT, R_LT, R_LT, R_LT, E_, E_, E_, E_, R_GT, R_GT, R_GT, R_GT,
-              R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_GE] = {R_LT, R_LT, R_LT, R_LT, E_, E_, E_, E_, R_GT, R_GT, R_GT, R_GT,
-              R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_EQ] = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, E_, E_, R_GT,
-              R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_NEQ] = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, E_, E_, R_GT,
-               R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_AND] = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_GT,
-               R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_OR] = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT,
-              R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_NOT] = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT,
-               R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_UMINUS] = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT,
-                  R_GT, R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
-    [P_MEMBER] = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT,
-                  R_GT, R_GT, E_, E_, R_GT, E_, R_GT, E_, R_GT},
-    [P_LPAR] = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT,
-                R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_EQ, R_LT, E_},
-    [P_RPAR] = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT,
-                R_GT, R_GT, E_, E_, R_GT, E_, R_GT, E_, R_GT},
-    [P_ID] = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT,
-              R_GT, E_, E_, R_GT, E_, R_GT, E_, R_GT},
-    [P_DOLLAR] = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT,
-                  R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, E_, R_LT, R_ACC},
+    //top/in       +     -     *     /     <     <=    >     >=    ==    !=    &&    ||    !     u-    .id   (     )     i     $
+    [P_ADD]    = {R_GT, R_GT, R_LT, R_LT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_SUB]    = {R_GT, R_GT, R_LT, R_LT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_MUL]    = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_DIV]    = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_LT]     = {R_LT, R_LT, R_LT, R_LT, E_,   E_,   E_,   E_,   R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_LE]     = {R_LT, R_LT, R_LT, R_LT, E_,   E_,   E_,   E_,   R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_GT]     = {R_LT, R_LT, R_LT, R_LT, E_,   E_,   E_,   E_,   R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_GE]     = {R_LT, R_LT, R_LT, R_LT, E_,   E_,   E_,   E_,   R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_EQ]     = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, E_,   E_,   R_GT, R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_NEQ]    = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, E_,   E_,   R_GT, R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_AND]    = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_GT, R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_OR]     = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_NOT]    = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_UMINUS] = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_LT, R_LT, R_LT, R_LT, R_GT, R_LT, R_GT},
+    [P_MEMBER] = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, E_,   E_,   R_GT, E_,   R_GT, E_,   R_GT},
+    [P_LPAR]   = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_EQ, R_LT, E_  },
+    [P_RPAR]   = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, E_,   E_,   R_GT, E_,   R_GT, E_,   R_GT},
+    [P_ID]     = {R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, R_GT, E_,   E_,   R_GT, E_,   R_GT, E_,   R_GT},
+    [P_DOLLAR] = {R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, R_LT, E_,   R_LT, R_ACC},
 };
 
 typedef enum { ITEM_TERM, ITEM_NONTERM, ITEM_HANDLE } ItemKind_t;
