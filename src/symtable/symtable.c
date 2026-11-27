@@ -1,15 +1,17 @@
 /**
- * 
+ *
  * Soubor: symtable.c
  * Autor: Július Kundrát
  * Revizor: Ondřej Pešek
  * Datum: 06.10.26
- * 
- * Popis: Tento program definuje všechny funkce API ScopeStack, které volá "semantic.c", spolu s pomocnými funkcemi
- * které obsluhují AVL strom (Symtable) a ScopeStack.
- * Hlavní hierarchie zahrnuje ScopeStack, ScopeStackFrame, AVLNode. ScopeStack obsahuje více ScopeStackFrame (rozsahů v kódu) a každý rámec
- * obsahuje ukazatel na další rámec a kořen AVL stromu (kořen Symtable). AVLNode má jako svůj obsah SymbolData, které je definováno v "symtable.h"
- * 
+ *
+ * Popis: Tento program definuje všechny funkce API ScopeStack, které volá
+ * "semantic.c", spolu s pomocnými funkcemi které obsluhují AVL strom (Symtable)
+ * a ScopeStack. Hlavní hierarchie zahrnuje ScopeStack, ScopeStackFrame,
+ * AVLNode. ScopeStack obsahuje více ScopeStackFrame (rozsahů v kódu) a každý
+ * rámec obsahuje ukazatel na další rámec a kořen AVL stromu (kořen Symtable).
+ * AVLNode má jako svůj obsah SymbolData, které je definováno v "symtable.h"
+ *
  */
 
 #include <stdlib.h>
@@ -18,253 +20,258 @@
 #include "ast.h"
 #include "memory.h"
 
-
 typedef struct AVLNode {
-    SymbolData_t data;
-    struct AVLNode* left;
-    struct AVLNode* right;
-    int height;
+  SymbolData_t data;
+  struct AVLNode *left;
+  struct AVLNode *right;
+  int height;
 } AVLNode_t;
 
 typedef struct ScopeStackFrame {
-    AVLNode_t* symtable;
-    struct ScopeStackFrame* next;
+  AVLNode_t *symtable;
+  struct ScopeStackFrame *next;
 } ScopeStackFrame_t;
 
 struct ScopeStack {
-    ScopeStackFrame_t* head;
+  ScopeStackFrame_t *head;
 };
 
-static int max_int(int a, int b) {
-    return (a > b) ? a : b;
-}
+static int max_int(int a, int b) { return (a > b) ? a : b; }
 
-static int get_height(AVLNode_t* node){
-    if (!node) return 0;
-    return node->height;
+static int get_height(AVLNode_t *node) {
+  if (!node)
+    return 0;
+  return node->height;
 }
 
 // rekurzivně aktualizuje výšku uzlu
-static void update_height(AVLNode_t* node){
-    if (!node) return;
-    node->height = 1 + max_int(get_height(node->left), get_height(node->right));
+static void update_height(AVLNode_t *node) {
+  if (!node)
+    return;
+  node->height = 1 + max_int(get_height(node->left), get_height(node->right));
 }
 
 // >0 : těžší vlevo, <0 : těžší vpravo, 0 : vyvážený
-static int get_balance_factor(AVLNode_t* node){
-    if (!node) return 0;
-    return get_height(node->left) - get_height(node->right);
+static int get_balance_factor(AVLNode_t *node) {
+  if (!node)
+    return 0;
+  return get_height(node->left) - get_height(node->right);
 }
 
-static AVLNode_t* rotate_right(AVLNode_t* node){
-    AVLNode_t* left = node->left;
-    AVLNode_t* l_right = left->right;
+static AVLNode_t *rotate_right(AVLNode_t *node) {
+  AVLNode_t *left = node->left;
+  AVLNode_t *l_right = left->right;
 
-    left->right = node;
-    node->left = l_right;
+  left->right = node;
+  node->left = l_right;
 
-    update_height(node);
-    update_height(left);
+  update_height(node);
+  update_height(left);
 
-    return left;
+  return left;
 }
 
-static AVLNode_t* rotate_left(AVLNode_t* node){
-    AVLNode_t* right = node->right;
-    AVLNode_t* r_left = right->left;
+static AVLNode_t *rotate_left(AVLNode_t *node) {
+  AVLNode_t *right = node->right;
+  AVLNode_t *r_left = right->left;
 
-    right->left = node;
-    node->right = r_left;
+  right->left = node;
+  node->right = r_left;
 
-    update_height(node);
-    update_height(right);
+  update_height(node);
+  update_height(right);
 
-    return right;
+  return right;
 }
 
-static AVLNode_t* balance_tree(AVLNode_t* root) {
-    if (!root) return NULL;
+static AVLNode_t *balance_tree(AVLNode_t *root) {
+  if (!root)
+    return NULL;
 
-    update_height(root);
-    int root_factor = get_balance_factor(root);
+  update_height(root);
+  int root_factor = get_balance_factor(root);
 
-    // Těžší vlevo
-    if (root_factor > 1) {
-        // Vlevo-vpravo
-        if (get_balance_factor(root->left) < 0) {
-            root->left = rotate_left(root->left);
-        }
-        // Vlevo-vlevo
-        return rotate_right(root);
+  // Těžší vlevo
+  if (root_factor > 1) {
+    // Vlevo-vpravo
+    if (get_balance_factor(root->left) < 0) {
+      root->left = rotate_left(root->left);
     }
+    // Vlevo-vlevo
+    return rotate_right(root);
+  }
 
-    // Těžší vpravo
-    if (root_factor < -1) {
-        // Vpravo-vlevo
-        if (get_balance_factor(root->right) > 0) {
-            root->right = rotate_right(root->right);
-        }
-        // Vpravo-vpravo
-        return rotate_left(root);
+  // Těžší vpravo
+  if (root_factor < -1) {
+    // Vpravo-vlevo
+    if (get_balance_factor(root->right) > 0) {
+      root->right = rotate_right(root->right);
     }
+    // Vpravo-vpravo
+    return rotate_left(root);
+  }
 
-    // Již vyvážený
-    return root;
+  // Již vyvážený
+  return root;
 }
 
+static AVLNode_t *create_node(const SymbolData_t *data) {
+  AVLNode_t *node = mem_alloc(sizeof(*node));
+  node->data = *data;
+  node->height = 1;
 
-static AVLNode_t* create_node(const SymbolData_t* data){
-    AVLNode_t* node = mem_alloc(sizeof(*node));
-    node->data = *data;
-    node->height = 1;
-
-    return node;
+  return node;
 }
 
 // Rekurzivně projdeme strom, vytvoříme uzel na správném místě, vyvážíme strom
-static AVLNode_t* insert_recursive(AVLNode_t* node, const SymbolData_t* data, bool* was_inserted){
+static AVLNode_t *insert_recursive(AVLNode_t *node, const SymbolData_t *data,
+                                   bool *was_inserted) {
 
-    // Správné místo, vytvoříme uzel
-    if (!node){
-        *was_inserted = true;
-        return create_node(data);
-    }
+  // Správné místo, vytvoříme uzel
+  if (!node) {
+    *was_inserted = true;
+    return create_node(data);
+  }
 
-    int compare = strcmp(data->key, node->data.key);
+  int compare = strcmp(data->key, node->data.key);
 
-    if(compare < 0){
-        node->left = insert_recursive(node->left, data, was_inserted);
-    }
-    else if(compare > 0){
-        node->right = insert_recursive(node->right, data, was_inserted);
-    }
-    else{
-        *was_inserted = false;
-        return node;
-    }
+  if (compare < 0) {
+    node->left = insert_recursive(node->left, data, was_inserted);
+  } else if (compare > 0) {
+    node->right = insert_recursive(node->right, data, was_inserted);
+  } else {
+    *was_inserted = false;
+    return node;
+  }
 
-    // vyvážíme strom pokud byl uzel vložen, jinak vyvažování přeskočíme
-    if(*was_inserted){
-        return balance_tree(node);
-    }
-    else return node;
+  // vyvážíme strom pokud byl uzel vložen, jinak vyvažování přeskočíme
+  if (*was_inserted) {
+    return balance_tree(node);
+  } else
+    return node;
 }
 
 // Bere dvojitý ukazatel, aby byly možné rotace v kořeni
-static bool symtable_insert(AVLNode_t** root, SymbolData_t* data){
-    if (!root || !data || !data->key) return false;
+static bool symtable_insert(AVLNode_t **root, SymbolData_t *data) {
+  if (!root || !data || !data->key)
+    return false;
 
-    bool was_inserted = false;
-    *root = insert_recursive(*root, data, &was_inserted);
+  bool was_inserted = false;
+  *root = insert_recursive(*root, data, &was_inserted);
 
-    return was_inserted;
+  return was_inserted;
 }
 
-// Prochází AVL strom a vrací SymbolData klíče, nebo vrací NULL pokud klíč nebyl nalezen
-static SymbolData_t* symtable_search(AVLNode_t* root, const char* key){
-    if(!root || !key) return NULL;
-
-    AVLNode_t* current = root;
-    
-    while(current){
-        int compare = strcmp(key, current->data.key);
-        
-        if(compare < 0){
-            current = current->left;
-        }
-        else if (compare > 0){
-            current = current->right;
-        }
-        else{
-            return &current->data;
-        }
-    }
-
+// Prochází AVL strom a vrací SymbolData klíče, nebo vrací NULL pokud klíč nebyl
+// nalezen
+static SymbolData_t *symtable_search(AVLNode_t *root, const char *key) {
+  if (!root || !key)
     return NULL;
+
+  AVLNode_t *current = root;
+
+  while (current) {
+    int compare = strcmp(key, current->data.key);
+
+    if (compare < 0) {
+      current = current->left;
+    } else if (compare > 0) {
+      current = current->right;
+    } else {
+      return &current->data;
+    }
+  }
+
+  return NULL;
 }
 
 // Uvolní všechny uzly uvnitř AVL stromu (Symtable)
-static void symtable_free(AVLNode_t* root){
-    if(!root) return;
+static void symtable_free(AVLNode_t *root) {
+  if (!root)
+    return;
 
-    // Postorder
-    symtable_free(root->left);
-    symtable_free(root->right);
+  // Postorder
+  symtable_free(root->left);
+  symtable_free(root->right);
 
-    if (root->data.kind == SYM_FUNC){
-        mem_free(root->data.as.func.param_types);
-    } 
-    
-    mem_free(root);
+  if (root->data.kind == SYM_FUNC) {
+    mem_free(root->data.as.func.param_types);
+  }
+
+  mem_free(root);
 }
-
 
 // -----Funkce API ScopeStack-----
 
+ScopeStack_t *scopestack_init(void) {
+  ScopeStack_t *scope_stack = mem_alloc(sizeof(*scope_stack));
 
-ScopeStack_t* scopestack_init(void){
-    ScopeStack_t* scope_stack = mem_alloc(sizeof(*scope_stack));
-    
-    return scope_stack;
+  return scope_stack;
 }
 
-void scopestack_push(ScopeStack_t* stack){
-    if (!stack) return;
+void scopestack_push(ScopeStack_t *stack) {
+  if (!stack)
+    return;
 
-    ScopeStackFrame_t* stack_frame = mem_alloc(sizeof(*stack_frame));
+  ScopeStackFrame_t *stack_frame = mem_alloc(sizeof(*stack_frame));
 
-    stack_frame->next = stack->head;
-    stack->head = stack_frame;
+  stack_frame->next = stack->head;
+  stack->head = stack_frame;
 }
 
-void scopestack_pop(ScopeStack_t* stack){
-    if (!stack || !stack->head) return;
+void scopestack_pop(ScopeStack_t *stack) {
+  if (!stack || !stack->head)
+    return;
 
-    ScopeStackFrame_t* old_head = stack->head;
-    stack->head = old_head->next;
+  ScopeStackFrame_t *old_head = stack->head;
+  stack->head = old_head->next;
 
-    symtable_free(old_head->symtable);
-    mem_free(old_head);
-
+  symtable_free(old_head->symtable);
+  mem_free(old_head);
 }
 
-bool scopestack_insert(ScopeStack_t* stack, SymbolData_t* data){
-    if(!stack || !stack->head) return false;
+bool scopestack_insert(ScopeStack_t *stack, SymbolData_t *data) {
+  if (!stack || !stack->head)
+    return false;
 
-    return symtable_insert(&stack->head->symtable, data);
+  return symtable_insert(&stack->head->symtable, data);
 }
 
 // Prohledává symtable všech rámců
-SymbolData_t* scopestack_lookup(ScopeStack_t* stack, const char* key){
-    if (!stack || !stack->head) return NULL;
+SymbolData_t *scopestack_lookup(ScopeStack_t *stack, const char *key) {
+  if (!stack || !stack->head)
+    return NULL;
 
-    ScopeStackFrame_t* scope_frame = stack->head;
-    SymbolData_t* data = NULL;
+  ScopeStackFrame_t *scope_frame = stack->head;
+  SymbolData_t *data = NULL;
 
-    // Projde každý rámec v zásobníku a provede v něm vyhledávání
-    while(scope_frame){
-        data = symtable_search(scope_frame->symtable, key);
-        if(data) break;
-        scope_frame = scope_frame->next;
-    }
+  // Projde každý rámec v zásobníku a provede v něm vyhledávání
+  while (scope_frame) {
+    data = symtable_search(scope_frame->symtable, key);
+    if (data)
+      break;
+    scope_frame = scope_frame->next;
+  }
 
-    return data;
+  return data;
 }
 
 // Prohledává symtable ve vrchním rámci
-SymbolData_t* scopestack_lookup_current(ScopeStack_t* stack, const char* key){
-    if (!stack || !stack->head) return NULL;
-    
-    ScopeStackFrame_t* scope_frame = stack->head;
-    SymbolData_t* data = symtable_search(scope_frame->symtable, key);
+SymbolData_t *scopestack_lookup_current(ScopeStack_t *stack, const char *key) {
+  if (!stack || !stack->head)
+    return NULL;
 
-    return data;
+  ScopeStackFrame_t *scope_frame = stack->head;
+  SymbolData_t *data = symtable_search(scope_frame->symtable, key);
+
+  return data;
 }
 
-void scopestack_free(ScopeStack_t* stack){
-    if(!stack) return;
+void scopestack_free(ScopeStack_t *stack) {
+  if (!stack)
+    return;
 
-    while(stack->head){
-        scopestack_pop(stack);
-    }
+  while (stack->head) {
+    scopestack_pop(stack);
+  }
 }

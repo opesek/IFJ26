@@ -5,7 +5,8 @@
  * Recenzenti: Matyáš Vrňák, Adam Frýdek, Ondra Pešek
  * Dátum: 06.10.26
  *
- * Popis: Deklaruje funkciu generate_code, ktorá slúži ako vstupný bod generovania kódu z AST
+ * Popis: Deklaruje funkciu generate_code, ktorá slúži ako vstupný bod
+ * generovania kódu z AST
  *
  */
 
@@ -16,6 +17,6 @@
 
 /// @brief Vygeneruje kód IFJcode26 z AST
 /// @param root Koreňový uzol AST
-void generate_code(AstNode_t* root);
+void generate_code(AstNode_t *root);
 
 #endif

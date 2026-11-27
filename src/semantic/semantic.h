@@ -1,12 +1,12 @@
 /**
- * 
+ *
  * Soubor: semantic.h
  * Autor: Ondřej Pešek
  * Revizor: Július Kundrát
  * Datum: 06.10.26
- * 
- * Popis: 
- * 
+ *
+ * Popis:
+ *
  */
 
 #ifndef IFJ26_SEMANTIC_H
