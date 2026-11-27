@@ -377,11 +377,8 @@ static bool is_op_char(char c){
 // Funkce na naplneni tokenu, pokud neni string nastavi se NULL
 static void populate_token(Token_t* token, TokenType_t token_type, int pos_x, int pos_y){
     // Uvolnime posledni token_string, aby nam neplaval v pameti
-    if (token->token_string != NULL){
-        //mem_free(token->token_string);
-        token->token_length = 0;
-        token->token_string = NULL;
-    }
+    token->token_length = 0;
+    token->token_string = NULL;
 
     switch (token_type){
         case T_STRLIT:{
