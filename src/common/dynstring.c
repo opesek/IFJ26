@@ -10,6 +10,7 @@
  */
 
  #include "dynstring.h"
+ #include "memory.h"
  #include <stdlib.h>
 
 
@@ -17,7 +18,7 @@
  int dyn_init(DynString *s){
 
     s->str_len = 0;
-    s->str = malloc(1);
+    s->str = mem_alloc(1);
 
     /* Error handle for allocation faults */
     if (s->str == NULL)
@@ -33,7 +34,7 @@
 /* Function for appending into a dynamic string structure */
  int dyn_append(DynString *s, char new_char){
 
-    char *temp_str = realloc(s->str, s->str_len+2);
+    char *temp_str = mem_realloc(s->str, s->str_len+2);
 
     /* Error handle for allocation faults  */
     if (temp_str == NULL)
@@ -52,7 +53,7 @@
  /* For freeing dynamic string structure  */
  int dyn_free(DynString *s){
     s->str_len = 0;
-    free(s->str);
+    mem_free(s->str);
     s->str = NULL;
 
     return 0;
