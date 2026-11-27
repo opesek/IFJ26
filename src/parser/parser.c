@@ -32,7 +32,7 @@ typedef struct {
 
 static char *builtin_keywords[] = {
     "print", "readLine", "readInt", "readDouble",
-    "toStr", "toInt", "strLength", "substr",
+    "toStr", "toInt", "strLength", "subStr",
     "ord", "chr", "readBoolean"
 };
 
