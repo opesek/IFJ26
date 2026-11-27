@@ -809,7 +809,7 @@ static DataType_t semantic_member_call(AstNode_t *node, ScopeStack_t *scopes, Sc
       return node->type;
    }
 
-   error_exit(node->y, node->x, "unknown member", ERR_SYNTAX);
+   error_exit(node->y, node->x, "unknown member", ERR_SEM_UNDEF);
    return DT_UNKNOWN;
 }
 
