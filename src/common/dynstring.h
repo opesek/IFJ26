@@ -1,11 +1,11 @@
 /**
  * 
- * File: dynstring.h
- * Author: Adam Frýdek,
- * Reviewer: Matyáš Vrňák, Ondřej Pešek, Július Kundrát
- * Date: 10.10.26
+ * Soubor: dynstring.h
+ * Autor: Adam Frýdek,
+ * Revizoři: Matyáš Vrňák, Ondřej Pešek, Július Kundrát
+ * Datum: 10.10.26
  * 
- * Description: Hlavičkový soubor pro pomocné funkce pro práci s dynamickými stringy
+ * Popis: Hlavičkový soubor pro pomocné funkce pro práci s dynamickými řetězci
  * 
  */
 
@@ -26,4 +26,3 @@ int dyn_free(DynString *s);
 
 
 #endif
-

@@ -1,11 +1,11 @@
 /**
  * 
- * File: lexer.c
- * Author: Adam Frýdek
- * Reviewer: Matyáš Vrňák
- * Date: 06.10.26
+ * Soubor: lexer.c
+ * Autor: Adam Frýdek
+ * Revizor: Matyáš Vrňák
+ * Datum: 06.10.26
  * 
- * Description: lexikální analyzátor, Načte celý zdrojový soubor do paměti a pomocí konečného automatu
+ * Popis: lexikální analyzátor, Načte celý zdrojový soubor do paměti a pomocí konečného automatu
  * z něj na požádání vytváří tokeny pro parser. Kromě identifikátorů, klíčových slov, operátorů a literálů
  * zpracovává i odsazení pomocí zásobníku a generuje tokeny T_INDENT a T_DEDENT. 
  * Přeskakuje bílé znaky a komentáře (včetně vnořených víceřádkových).
@@ -31,28 +31,28 @@
 #define MULTI_LINE_COMMENT 2
 
 typedef struct{
-    char *cursor; // Cursor ukazuje na aktivni adresu v pameti (nacetli jsme si soubor do pameti)
-    int pos_y; // souradnice kurzoru
+    char *cursor; // Kurzor ukazuje na aktivní adresu v paměti (načetli jsme si soubor do paměti)
+    int pos_y; // souřadnice kurzoru
     int pos_x;
 
-    char *token_start; // Jak budeme stavet token tak to pujde od token_start po cursor
-    int start_pos_y; // Souradnice zacatku tokenu
+    char *token_start; // Jak budeme stavět token tak to půjde od token_start po kurzor
+    int start_pos_y; // Souřadnice začátku tokenu
     int start_pos_x; 
 
-    int indent_stack[MAX_INDENT_DEPTH]; // zasobnik odsazeni
-    int indent_top;                     // index vrcholu zasobniku
-    int pending_dedents;                // kolik T_DEDENT jeste musime vratit
+    int indent_stack[MAX_INDENT_DEPTH]; // zásobník odsazení
+    int indent_top;                     // index vrcholu zásobníku
+    int pending_dedents;                // kolik T_DEDENT ještě musíme vrátit
     bool pending_indent;
     int logical_line_indent;
-    bool first_token_on_line;  // Na zjisteni jestli je to prvni token na radku nebo ne
+    bool first_token_on_line;  // Na zjištění jestli je to první token na řádku nebo ne
 
-    int paren_depth; // pocet vnorenych zavorek
+    int paren_depth; // počet vnořených závorek
 
-    int comment_depth; // pocet vnorenych komentaru
+    int comment_depth; // počet vnořených komentářů
 
-    bool multiline_comment; // pokud je komentar na vice radku tak za nim nic nesmi byt
+    bool multiline_comment; // pokud je komentář na více řádků tak za ním nic nesmí být
 
-    bool need_eol_before_eof; // Pokud skoncil soubor na konci tokenu, musime spustit jeste jeden EOL
+    bool need_eol_before_eof; // Pokud skončil soubor na konci tokenu, musíme spustit ještě jeden EOL
 } lexer_state_t;
 
 static lexer_state_t lexer_state = {
@@ -71,36 +71,14 @@ static lexer_state_t lexer_state = {
     .need_eol_before_eof = false,
 };
 
-
-/*
-
-typedef enum {
-   T_DEF, T_DO, T_DOUBLE, T_ELSE, T_IF, T_IMPORT, T_INT, T_RETURN, 
-   T_STRING, T_THEN, T_UNIT, T_VAL, T_VAR, T_WHILE, 
-   T_BOOLEAN, T_CASE, T_CLASS, T_EXTENSION, T_FOR, T_LIST, T_MATCH, T_TYPE, 
-   T_MAIN,
-   T_ADD, T_SUB, T_MUL, T_DIV,
-   T_LT, T_GT, T_LE, T_GE,
-   T_EQ, T_NEQ,
-   T_LPAR, T_RPAR, T_COL, T_COMMA,
-   T_ASS,
-   
-   T_ID,
-   T_INTLIT, T_DLIT, T_STRLIT, T_ULIT,
-   T_EOL, T_EOF, T_INDENT, T_DEDENT, 
-   T_IMPORT_STR
-} TokenType_t;
-
-*/
-
 static char *token_keywords[] = {
     "def", "do", "Double", "else", "if", "import", "Int", "return",
     "String", "then", "Unit", "val", "var", "while",
 
-    // rozsireni
+    // rozšíření
     "Boolean", "case", "class", "extension", "for", "List", "match", "type", 
 
-    // ostatni klicove slova tokenu, odpovidajici Token_t
+    // ostatní klíčová slova tokenu, odpovídající Token_t
     "@main",
     "+", "-", "*", "/",
     "<", ">", "<=", ">=",
@@ -113,13 +91,13 @@ static char *token_keywords[] = {
     NULL
 };
 
-// Charaktery znacici dalsi token, tak se rozlomi na vlastni token
+// Znaky značící další token, tak se rozlomí na vlastní token
 static char op_chars[] = {
     ':', ',', '(', ')', '+', '-', '*', '/', '<', '>', '=', '!', '&', '|',
     '\0'
 };
 
-// Otevrene souboru pro lexikalni analyzu
+// Otevření souboru pro lexikální analýzu
 static FILE* open_file(char *fname) {
     if (fname == NULL) {
         return stdin;
@@ -133,7 +111,7 @@ static FILE* open_file(char *fname) {
     return file;
 }
 
-// Precteme cely soubor do pameti
+// Přečteme celý soubor do paměti
 static char *read_file(FILE *fp) {
     if (fp == NULL) {
         fp = stdin;
@@ -168,7 +146,7 @@ static void close_file(FILE *fp) {
     }
 }
 
-// Pomocna funkce na nalezeni TokenType_t tokenu, mame spravne serazene token_keywords vuci TokenType_T
+// Pomocná funkce na nalezení TokenType_t tokenu, máme správně seřazené token_keywords vůči TokenType_T
 static TokenType_t find_token_type(char *str){
     for (int i = 0; token_keywords[i] != NULL; i++){
         if (strcmp(str, token_keywords[i]) == 0){
@@ -177,16 +155,15 @@ static TokenType_t find_token_type(char *str){
     }
 
     return T_ID;
-    //error_exit(lexer_state.pos_y, lexer_state.pos_x, "invalid symbol", ERR_LEXICAL);
 }
 
-// Pomocna funkce na nahlednuti do dalsiho znaku
+// Pomocná funkce na nahlédnutí do dalšího znaku
 static char *peek_cursor(char *cursor) {
     return ++cursor;
 }
 
 
-// Pomocna funkce na pohyb kurzoru a upraveni souradnic
+// Pomocná funkce na pohyb kurzoru a upravení souřadnic
 static char *move_cursor(char *cursor){
     if (*cursor == '\n') {
         lexer_state.pos_y++;
@@ -199,12 +176,12 @@ static char *move_cursor(char *cursor){
     return ++cursor;
 }
 
-// Pomocna funkce na zjisteni zda tecka za cislem zacina pristup ke clenu (napr. 5.toString, 3.14.floor)
+// Pomocná funkce na zjištění zda tečka za číslem začíná přístup ke členu (např. 5.toString, 3.14.floor)
 static bool is_dot_call(const char *cur) {
     return *cur == '.' && (isalpha((unsigned char)(*(cur+1))) || *(cur+1) == '_');
 }
 
-// Pomocna funkce co preskoci vsechny znaky ktere se maji preskocit, popripade se vrati zpatky o jeden znak pokud je to potreba
+// Pomocná funkce co přeskočí všechny znaky které se mají přeskočit, popřípadě se vrátí zpátky o jeden znak pokud je to potřeba
 static bool is_whitespace(char c) {
     if (lexer_state.first_token_on_line)
         return (c == ' ' || c == '\r' || c == '\n');
@@ -215,7 +192,7 @@ static bool is_whitespace(char c) {
     return (c == ' ' || c == '\t' || c == '\r');
 }
 
-// Pomocna funkce na zjisteni komentaru, 0- neni, 1-jednoradkovy, 2-viceradkovy
+// Pomocná funkce na zjištění komentáře, 0- není, 1-jednořádkový, 2-víceřádkový
 static int is_comment(char *cursor){
     if (*cursor == '/' && *(cursor+1) == '/'){
         return ONE_LINE_COMMENT;
@@ -226,7 +203,7 @@ static int is_comment(char *cursor){
     return NO_COMMENT;
 }
 
-// Preskoceni vsech bilych znaku a komentaru pokud nasleduji za bilymi znaky
+// Přeskočení všech bílých znaků a komentářů pokud následují za bílými znaky
 static char *clear_whitespaces(char *cursor){
     typedef enum{
         S_WHITE, S_ONE_COMMENT, S_MULTI_COMMENT
@@ -253,7 +230,7 @@ static char *clear_whitespaces(char *cursor){
                     cursor = move_cursor(cursor);
                     state = S_MULTI_COMMENT;
                 } else if (lexer_state.first_token_on_line){
-                    // Jestli jsme se zastavili na tabulatoru je to chyba
+                    // Jestli jsme se zastavili na tabulátoru je to chyba
                     if (*cursor == '\t'){
                         error_exit(lexer_state.pos_y, lexer_state.pos_x, "tabulator can't be used as an indent", ERR_LEXICAL);
                     }
@@ -262,7 +239,7 @@ static char *clear_whitespaces(char *cursor){
                         spaces = 0;
                     }
 
-                    // Pokud jsme v zavorkach, musime mit vic mezer na zacatku
+                    // Pokud jsme v závorkách, musíme mít víc mezer na začátku
                     if (lexer_state.paren_depth > 0) {
                         if (*cursor != '\0' && spaces <= lexer_state.logical_line_indent) {
                             error_exit(lexer_state.pos_y, lexer_state.pos_x,
@@ -324,7 +301,7 @@ static char *clear_whitespaces(char *cursor){
 
                     if (cursor[0] == '/' && cursor[1] == '*') {
                         depth++;
-                        cursor = move_cursor(cursor); // preskocime oba dva znaky
+                        cursor = move_cursor(cursor); // přeskočíme oba dva znaky
                         cursor = move_cursor(cursor);
                     } else if (cursor[0] == '*' && cursor[1] == '/') {
                         depth--;
@@ -363,7 +340,7 @@ static char *clear_whitespaces(char *cursor){
     return cursor;
 }
 
-// Pomocna funkce na poznani jestli je znak stop_char
+// Pomocná funkce na poznání jestli je znak stop_char
 static bool is_op_char(char c){
     for (int i = 0; op_chars[i] != '\0'; i++){
         if (c == op_chars[i]){
@@ -374,9 +351,9 @@ static bool is_op_char(char c){
     return false;
 }
 
-// Funkce na naplneni tokenu, pokud neni string nastavi se NULL
+// Funkce na naplnění tokenu, pokud není řetězec nastaví se NULL
 static void populate_token(Token_t* token, TokenType_t token_type, int pos_x, int pos_y){
-    // Uvolnime posledni token_string, aby nam neplaval v pameti
+    // Uvolníme poslední token_string, aby nám neplaval v paměti
     token->token_length = 0;
     token->token_string = NULL;
 
@@ -386,7 +363,7 @@ static void populate_token(Token_t* token, TokenType_t token_type, int pos_x, in
             token->token_length = len;
         } break;
         case T_ID:{
-            int len = lexer_state.cursor - lexer_state.token_start; // Odecteme od sebe adresy
+            int len = lexer_state.cursor - lexer_state.token_start; // Odečteme od sebe adresy
             char *str = mem_alloc(len + 1);
             strncpy(str, lexer_state.token_start, len);
             str[len] = '\0';
@@ -396,7 +373,7 @@ static void populate_token(Token_t* token, TokenType_t token_type, int pos_x, in
             token->pos_x = pos_x;
             token->pos_y = pos_y;
 
-            lexer_state.need_eol_before_eof = true; // odesel realny token, potrebujeme EOL
+            lexer_state.need_eol_before_eof = true; // odešel reálný token, potřebujeme EOL
             return;
         } break;
         default:
@@ -414,10 +391,7 @@ static void populate_token(Token_t* token, TokenType_t token_type, int pos_x, in
     }
 }
 
-
-//    "&&", "||", "!",
-
-// Funkce na urceni operatoru
+// Funkce na určení operátorů
 static void scan_operator(Token_t* token){
     switch (*lexer_state.cursor){
         case '=': {
@@ -489,8 +463,8 @@ static void scan_operator(Token_t* token){
             return;
         }
         default: {
-            // Toto je celkem hnusny hack, ale nenapadlo me jak jinak to vyresit
-            char next_char_temp = *(lexer_state.cursor + 1); // Ulozime si obsah 
+            // Toto je celkem hnusný trik, ale nenapadlo mě jak jinak to vyřešit
+            char next_char_temp = *(lexer_state.cursor + 1); // Uložíme si obsah 
             *(lexer_state.cursor+1) = '\0';
 
             populate_token(token, find_token_type(lexer_state.cursor), lexer_state.start_pos_x, lexer_state.start_pos_y);
@@ -501,12 +475,12 @@ static void scan_operator(Token_t* token){
     }
 }
 
-// Pomocna funkce na postaveni cisla
+// Pomocná funkce na postavení čísla
 static void build_number(const char *start, const char *end, TokenType_t type, Token_t *token) {
     size_t len = (size_t)(end - start);
     char *clean = mem_alloc(len + 1);
 
-    // Zkopirujeme cislo bez podrtrzitek a bez 'D'
+    // Zkopírujeme číslo bez podtržítek a bez 'D'
     size_t j = 0;
     for (const char *p = start; p < end; p++) {
         if (*p == '_' || *p == 'd' || *p == 'D') {
@@ -553,18 +527,13 @@ static void scan_digit(Token_t *token){
                 } else if (*cur_token == '_'){
                     d_state = S_INT_U;
                     break;
-                } /*else {
-                    lexer_state.cursor = cur_token;
-                    build_number(lexer_state.token_start, lexer_state.cursor, token_type, token);
-                    populate_token(token, token_type, lexer_state.start_pos_x, lexer_state.start_pos_y);
-                    return;
-                }*/
+                }
 
                 __attribute__((fallthrough));
             }
             case S_ZERO:{
                 if ((is_op_char(*cur_token) || is_whitespace(*cur_token) || is_comment(cur_token) || *cur_token == ';' || \
-                    *cur_token == '\0' || *cur_token == '\n' || is_dot_call(cur_token)) && *cur_token != '(' && *cur_token != ':'){ // Tyto dva operatory z is_op_char nechceme
+                    *cur_token == '\0' || *cur_token == '\n' || is_dot_call(cur_token)) && *cur_token != '(' && *cur_token != ':'){ // Tyto dva operátory z is_op_char nechceme
                     lexer_state.cursor = cur_token;
                     build_number(lexer_state.token_start, lexer_state.cursor, token_type, token);
                     populate_token(token, token_type, lexer_state.start_pos_x, lexer_state.start_pos_y);
@@ -597,7 +566,7 @@ static void scan_digit(Token_t *token){
             } break;
             case S_FRAC:{
                 if ((is_op_char(*cur_token) || is_whitespace(*cur_token) || is_comment(cur_token) || *cur_token == ';' || \
-                    *cur_token == '\0' || *cur_token == '\n' || is_dot_call(cur_token)) && *cur_token != '(' && *cur_token != ':'){ // Tyto dva operatory z is_op_char nechceme
+                    *cur_token == '\0' || *cur_token == '\n' || is_dot_call(cur_token)) && *cur_token != '(' && *cur_token != ':'){ // Tyto dva operátory z is_op_char nechceme
                     lexer_state.cursor = cur_token;
                     build_number(lexer_state.token_start, lexer_state.cursor, token_type, token);
                     populate_token(token, token_type, lexer_state.start_pos_x, lexer_state.start_pos_y);
@@ -631,7 +600,7 @@ static void scan_digit(Token_t *token){
             }break;
             case S_EXP:{
                 if ((is_op_char(*cur_token) || is_whitespace(*cur_token) || is_comment(cur_token) || *cur_token == ';' || \
-                    *cur_token == '\0' || *cur_token == '\n' || is_dot_call(cur_token)) && *cur_token != '(' && *cur_token != ':'){ // Tyto dva operatory z is_op_char nechceme
+                    *cur_token == '\0' || *cur_token == '\n' || is_dot_call(cur_token)) && *cur_token != '(' && *cur_token != ':'){ // Tyto dva operátory z is_op_char nechceme
                     lexer_state.cursor = cur_token;
                     build_number(lexer_state.token_start, lexer_state.cursor, token_type, token);
                     populate_token(token, token_type, lexer_state.start_pos_x, lexer_state.start_pos_y);
@@ -653,7 +622,7 @@ static void scan_digit(Token_t *token){
             }break;
             case S_D:{
                 if ((is_op_char(*cur_token) || is_whitespace(*cur_token) || is_comment(cur_token) || *cur_token == ';' || \
-                    *cur_token == '\0' || *cur_token == '\n' || is_dot_call(cur_token)) && *cur_token != '(' && *cur_token != ':'){ // Tyto dva operatory z is_op_char nechceme
+                    *cur_token == '\0' || *cur_token == '\n' || is_dot_call(cur_token)) && *cur_token != '(' && *cur_token != ':'){ // Tyto dva operátory z is_op_char nechceme
                     lexer_state.cursor = cur_token;
                     build_number(lexer_state.token_start, lexer_state.cursor, token_type, token);
                     populate_token(token, token_type, lexer_state.start_pos_x, lexer_state.start_pos_y);
@@ -668,34 +637,34 @@ static void scan_digit(Token_t *token){
     }
 }
 
-// Pomocna funkce na ziskani celeho tokenu
+// Pomocná funkce na získání celého tokenu
 static void next_token(Token_t* token) {
     typedef enum{
         S_US, S_QUOTE, S_MULTI_STR, S_SINGLE_STR, S_AT, S_ID, S_DOT
     } main_state_t;
 
-    // Nastavime zakladni stav pro FSM
+    // Nastavíme základní stav pro FSM
     main_state_t state = S_ID;
 
     lexer_state.cursor = clear_whitespaces(lexer_state.cursor);
 
-    // Pokud se snizil indent, vratime tolik kolik je treba vratit
+    // Pokud se snížilo odsazení, vrátíme tolik kolik je třeba vrátit
     if (lexer_state.pending_dedents > 0) {
         lexer_state.pending_dedents--;
         populate_token(token, T_DEDENT, lexer_state.pos_x, lexer_state.pos_y);
         return;
     }
 
-    // Pseudo-state EOF
+    // Pseudo-stav EOF
     if (*lexer_state.cursor == '\0') {
-        // Jestli musime vypustit EOL, tak ho vypustime
+        // Jestli musíme vypustit EOL, tak ho vypustíme
         if (lexer_state.need_eol_before_eof) {
             lexer_state.need_eol_before_eof = false;
             populate_token(token, T_EOL, lexer_state.pos_x, lexer_state.pos_y);
             return;
         }
 
-        // Jestli soubor skoncil na konci radu neb \n, vypustime DEDENT tokeny takto
+        // Jestli soubor skončil na konci řádku (\n), vypustíme DEDENT tokeny takto
         if (lexer_state.indent_top > 0) {
             lexer_state.indent_top--;
             populate_token(token, T_DEDENT, lexer_state.pos_x, lexer_state.pos_y);
@@ -705,7 +674,7 @@ static void next_token(Token_t* token) {
         return;
     }
 
-    // Pseudo-state na vysazeni indentu
+    // Pseudo-stav na vysazení odsazení
     if (lexer_state.pending_indent){
         populate_token(token, T_INDENT, lexer_state.pos_x, lexer_state.pos_y);
         lexer_state.pending_indent = false;
@@ -713,10 +682,10 @@ static void next_token(Token_t* token) {
     }
 
 
-    // Prosli jsme vsechny bile znaky a narazili jsme na token, tudiz uz neni prazdny radek
+    // Prošli jsme všechny bílé znaky a narazili jsme na token, tudíž už není prázdný řádek
     lexer_state.first_token_on_line = false;
 
-    // Ulozime si zakladni souradnice
+    // Uložíme si základní souřadnice
     lexer_state.token_start = lexer_state.cursor;
     lexer_state.start_pos_x = lexer_state.pos_x;
     lexer_state.start_pos_y = lexer_state.pos_y;
@@ -727,14 +696,14 @@ static void next_token(Token_t* token) {
         return;
     }
 
-    // Pseudo-state pokud je to jeden z op_chars, tak to padne sem
-    if (is_op_char(*lexer_state.cursor) && !is_comment(lexer_state.cursor)){ // technicky tady nemusi byt is_comment toho se zbavi clear_whitespaces
+    // Pseudo-stav pokud je to jeden z op_chars, tak to padne sem
+    if (is_op_char(*lexer_state.cursor) && !is_comment(lexer_state.cursor)){
         scan_operator(token);
         lexer_state.cursor = move_cursor(lexer_state.cursor);
         return;
     }
 
-    // Pseudo-state pokud je prvni znak cislo, bude to vzdy cislo
+    // Pseudo-stav pokud je první znak číslo, bude to vždy číslo
     if (isdigit(*lexer_state.cursor)){
         scan_digit(token);
         return;
@@ -763,7 +732,7 @@ static void next_token(Token_t* token) {
         lexer_state.first_token_on_line = false;
         switch (state){
             case S_US:{ 
-                // Po podtrzitku musi nasledovat alfa numericke znaky nebo '_'
+                // Po podtržítku musí následovat alfanumerické znaky nebo '_'
                 if (isalnum((unsigned char)(*lexer_state.cursor)) || *lexer_state.cursor == '_'){
                     state = S_ID;
                 } else {
@@ -773,7 +742,7 @@ static void next_token(Token_t* token) {
             } break;
             case S_DOT:{
                 char *peek = peek_cursor(lexer_state.cursor);
-                // Jestli je po tecke cislo je to digit, jinak je to proste token tecka;
+                // Jestli je po tečce číslo je to číslice, jinak je to prostě token tečka;
                 if (isdigit(*peek)){
                     scan_digit(token);
                 } else {
@@ -795,12 +764,12 @@ static void next_token(Token_t* token) {
                 }
             } break;
             case S_QUOTE:{
-                // Jestli jsou tri uvozovky za sebou, tak je to vice radkovy string, jinak obycejny
+                // Jestli jsou tři uvozovky za sebou, tak je to víceřádkový řetězec, jinak obyčejný
                 if (*lexer_state.cursor == '"' && *peek_cursor(lexer_state.cursor) == '"' \
                     && *peek_cursor(lexer_state.cursor + 1) == '"'){
                     state = S_MULTI_STR;
 
-                    // Zkonzumujeme ty dve uvozovky
+                    // Zkonzumujeme ty dvě uvozovky
                     lexer_state.cursor = move_cursor(lexer_state.cursor);
                     lexer_state.cursor = move_cursor(lexer_state.cursor);
                 } else {
@@ -808,18 +777,18 @@ static void next_token(Token_t* token) {
                 }
             } break;
             case S_MULTI_STR:{
-                // Pokud posledni tri znaky byli uvozovky nebo je aktualni znak '\0' tak konec stringu nebo error
+                // Pokud poslední tři znaky byly uvozovky nebo je aktuální znak '\0' tak konec řetězce nebo chyba
                 if (*lexer_state.cursor == '"' && *(lexer_state.cursor + 1) == '"' \
                     && *(lexer_state.cursor + 2) == '"' && *(lexer_state.cursor + 3) != '"'){
-                    char *strlit = mem_alloc(dyn_str.str_len + 1); // Bez 1 uvozovky na konci (pred nama jsou jeste 2)
+                    char *strlit = mem_alloc(dyn_str.str_len + 1); // Bez 1 uvozovky na konci (před námi jsou ještě 2)
                     strncpy(strlit, dyn_str.str, dyn_str.str_len);
-                    strlit[dyn_str.str_len] = '\0'; // Nastavime vlastni null terminator na konec
+                    strlit[dyn_str.str_len] = '\0'; // Nastavíme vlastní nulový terminátor na konec
                     token->val.str_val = strlit;
                     populate_token(token, T_STRLIT, lexer_state.start_pos_x, lexer_state.start_pos_y);
                     dyn_free(&dyn_str);
-                    lexer_state.cursor = move_cursor(lexer_state.cursor); // Uhneme z uvozovkek
-                    lexer_state.cursor = move_cursor(lexer_state.cursor); // Uhneme z uvozovkek
-                    lexer_state.cursor = move_cursor(lexer_state.cursor); // Uhneme z uvozovkek
+                    lexer_state.cursor = move_cursor(lexer_state.cursor); // Uhneme z uvozovek
+                    lexer_state.cursor = move_cursor(lexer_state.cursor); // Uhneme z uvozovek
+                    lexer_state.cursor = move_cursor(lexer_state.cursor); // Uhneme z uvozovek
                     return;
                 } else if (*lexer_state.cursor == '\0'){
                     error_exit(lexer_state.start_pos_y, lexer_state.start_pos_x, "multi-line string did not end", ERR_LEXICAL);
@@ -827,7 +796,7 @@ static void next_token(Token_t* token) {
                 dyn_append(&dyn_str, *lexer_state.cursor);
             } break;
             case S_SINGLE_STR:{
-                // Jestli mame escape char tak zkontrolujeme jestli je platny
+                // Jestli máme escape znak tak zkontrolujeme jestli je platný
                 char append_char = *lexer_state.cursor;
                 if (*lexer_state.cursor == '\0' || *lexer_state.cursor == '\n'){
                     error_exit(lexer_state.start_pos_y, lexer_state.start_pos_x, "string has to be finished", ERR_LEXICAL);
@@ -880,7 +849,7 @@ void peek_token(Token_t *token){
     lexer_state = state_cpy;
 }
 
-// Init fuknce co nam nacte soubor do pameti
+// Inicializační funkce co nám načte soubor do paměti
 int lexer_init(char *fname){
     FILE *fp = open_file(fname);
     if (fp == NULL){

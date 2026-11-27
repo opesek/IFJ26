@@ -1,11 +1,11 @@
 /**
  * 
- * File: memory.h
- * Author: Július Kundrát
- * Reviewer: Matyáš Vrňák, Adam Frýdek, Odřej Pešek, Július Kundrát
- * Date: 19.10.26
+ * Soubor: memory.h
+ * Autor: Július Kundrát
+ * Revizoři: Matyáš Vrňák, Adam Frýdek, Odřej Pešek, Július Kundrát
+ * Datum: 19.10.26
  * 
- * Description: 
+ * Popis: 
  * 
  */
 
@@ -15,22 +15,22 @@
 #include <stddef.h>
 
 
-/// @brief Allocates a memory block.
-/// @param size Number of bytes to allocate.
-/// @return Pointer to the allocated memory.
+/// @brief Alokuje blok paměti.
+/// @param size Počet bytů k alokaci.
+/// @return Ukazatel na alokovanou paměť.
 void* mem_alloc(size_t size);
 
-/// @brief Resizes an allocated memory block.
-/// @param ptr Pointer to the memory block to resize.
-/// @param size New size of the memory block in bytes.
-/// @return Pointer to the resized memory block.
+/// @brief Změní velikost alokovaného bloku paměti.
+/// @param ptr Ukazatel na blok paměti, jehož velikost se má změnit.
+/// @param size Nová velikost bloku paměti v bytech.
+/// @return Ukazatel na blok paměti se změněnou velikostí.
 void* mem_realloc(void *ptr, size_t size);
 
-/// @brief Frees an allocated memory block.
-/// @param ptr Pointer to the memory block to free.
+/// @brief Uvolní alokovaný blok paměti.
+/// @param ptr Ukazatel na blok paměti, který se má uvolnit.
 void mem_free(void *ptr);
 
-/// @brief Frees all memory blocks managed by this module.
+/// @brief Uvolní všechny bloky paměti spravované tímto modulem.
 void mem_cleanup(void);
 
 #endif

@@ -1,11 +1,11 @@
 /**
  * 
- * File: main.c
- * Author: Matyas Vrnak
- * Reviewer: Matyas Vrnak
- * Date: 06.10.26
+ * Soubor: main.c
+ * Autor: Matyas Vrnak
+ * Revizor: Matyas Vrnak
+ * Datum: 06.10.26
  * 
- * Description: Vstupní bod IFJ překladače. Čte zdrojový kód z stdin, spustí parser, sémantickou analýzu
+ * Popis: Vstupní bod IFJ překladače. Čte zdrojový kód z stdin, spustí parser, sémantickou analýzu
  * a generátor kódu, a vytiskne IFJcode26 na stdout.
  * 
  */

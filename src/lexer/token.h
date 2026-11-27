@@ -1,11 +1,11 @@
 /**
  * 
- * File: token.h
- * Author: Adam Frýdek
- * Reviewer: Matyáš Vrňák
- * Date: 06.10.26
+ * Soubor: token.h
+ * Autor: Adam Frýdek
+ * Revizor: Matyáš Vrňák
+ * Datum: 06.10.26
  * 
- * Description: Definuje štruktúru Token_t, ktorá obsahuje typ tokenu a jeho údaje, a v prípade literálu aj jeho hodnotu.
+ * Popis: Definuje štruktúru Token_t, ktorá obsahuje typ tokenu a jeho údaje, a v prípade literálu aj jeho hodnotu.
  * 
  */
 
@@ -34,14 +34,14 @@ typedef enum {
 
 typedef struct {
    TokenType_t type;
-   char *token_string; // returned by lexer
+   char *token_string; // vrácený lexerem
    int pos_x; // pozice na řádku
    int pos_y; // číslo řádku
    int token_length;
    union {
       int int_val;
       double double_val;
-      char* str_val;  // if string allocated by lexer
+      char* str_val;  // pokud je řetězec alokovaný lexerem
       bool bool_val;
    } val;
 } Token_t;

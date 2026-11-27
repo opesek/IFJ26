@@ -2,7 +2,7 @@
  * 
  * Soubor: parser.h
  * Autor: Matyáš Vrňák
- * Revizori: Adam Frýdek, Ondřej Pešek, Július Kundrát
+ * Revizoři: Adam Frýdek, Ondřej Pešek, Július Kundrát
  * Datum: 06.10.26
  * 
  * Popis: Rozhraní syntaktického analyzátoru. Deklaruje funkci parse_program(), která provede
@@ -15,18 +15,18 @@
 
 #include "ast.h"
 
-/// @brief Parsuje vstup programu a vrati AST reprezentaci
-/// @return Pointer na koren AST (AST_PROGRAM)
+/// @brief Parsuje vstup programu a vrátí AST reprezentaci
+/// @return Ukazatel na kořen AST (AST_PROGRAM)
 AstNode_t* parse_program(void);
 
-/// @brief Funkce pro expression na parsovani functino callu
-/// @param token aktualni token pointer ze ktereho se ma pokracovat a ve kterem je nacteny aktualni T_ID
-/// @return Ukazatel na alokovanout AST nodu funkce
+/// @brief Funkce pro výraz na parsování volání funkce
+/// @param token aktuální ukazatel na token ze kterého se má pokračovat a ve kterém je načtený aktuální T_ID
+/// @return Ukazatel na alokovaný AST uzel funkce
 AstNode_t *parse_function_call_wrap(Token_t *token);
 
-/// @brief Funkce pro expression na zjisteni zda aktualni symbol a nasledujici je function call
-/// @param token aktualni token pointer ze ktereho se ma pokracovat a ve kterem je nacteny aktualni T_ID
-/// @return Bool jestli to je function call nebo ne
+/// @brief Funkce pro výraz na zjištění zda aktuální symbol a následující je volání funkce
+/// @param token aktuální ukazatel na token ze kterého se má pokračovat a ve kterém je načtený aktuální T_ID
+/// @return Bool jestli to je volání funkce nebo ne
 bool is_function_call(Token_t *token);
 
 #endif

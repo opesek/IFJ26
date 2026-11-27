@@ -1,8 +1,8 @@
 /**
  * 
  * Súbor: codegen.c
- * Autor: Julius Kundrat
- * Recenzenti: Matyas Vrnak, Adam Frydek, Ondra Pesek
+ * Autor: Július Kundrát
+ * Recenzenti: Matyáš Vrňák, Adam Frýdek, Ondra Pešek
  * Dátum: 06.10.26
  * 
  * Popis: Program prechádza AST po sémantickej analýze a generuje kód IFJcode26 na stdout.

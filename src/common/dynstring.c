@@ -1,11 +1,11 @@
 /**
  * 
- * File: dynstring.c
- * Author: Adam Frýdek
- * Reviewer: Matyáš Vrňák
- * Date: 10.10.26
+ * Soubor: dynstring.c
+ * Autor: Adam Frýdek
+ * Revizor: Matyáš Vrňák
+ * Datum: 10.10.26
  * 
- * Description: Supportive function for dynamic strings
+ * Popis: Pomocné funkce pro dynamické řetězce
  * 
  */
 
@@ -14,13 +14,13 @@
  #include <stdlib.h>
 
 
- /* For dynamic inicalization of string structure */
+ /* Pro dynamickou inicializaci struktury řetězce */
  int dyn_init(DynString *s){
 
     s->str_len = 0;
     s->str = mem_alloc(1);
 
-    /* Error handle for allocation faults */
+    /* Ošetření chyby při selhání alokace */
     if (s->str == NULL)
     {
         return 99;
@@ -31,12 +31,12 @@
     return 0;
  }
 
-/* Function for appending into a dynamic string structure */
+/* Funkce pro připojení znaku do dynamické struktury řetězce */
  int dyn_append(DynString *s, char new_char){
 
     char *temp_str = mem_realloc(s->str, s->str_len+2);
 
-    /* Error handle for allocation faults  */
+    /* Ošetření chyby při selhání alokace  */
     if (temp_str == NULL)
     {
         return 99;
@@ -50,7 +50,7 @@
     return 0;
  }
 
- /* For freeing dynamic string structure  */
+ /* Pro uvolnění dynamické struktury řetězce  */
  int dyn_free(DynString *s){
     s->str_len = 0;
     mem_free(s->str);

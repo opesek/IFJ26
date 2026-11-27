@@ -1,11 +1,11 @@
 /**
  * 
- * File: ast.c
- * Author: Matyas Vrnak
- * Reviewer: Adam Frýdek, Ondřej Pešek, Július Kundrát
- * Date: 19.10.26
+ * Soubor: ast.c
+ * Autor: Matyáš Vrňák
+ * Revizoři: Adam Frýdek, Ondřej Pešek, Július Kundrát
+ * Datum: 19.10.26
  * 
- * Description: Implementace funkcí pro práci s AST. Obsahuje vytváření nových uzlů a seznamů uzlů
+ * Popis: Implementace funkcí pro práci s AST. Obsahuje vytváření nových uzlů a seznamů uzlů
  * a přidávání uzlu na konec seznamu.
  * 
  */
@@ -40,7 +40,7 @@ AstNodeList_t* ast_new_list(){
 
 void ast_list_append(AstNodeList_t** list, AstNode_t* node){
     if (!node){
-        // TODO error handling   
+        // TODO ošetření chyb   
         return;
     }
     
@@ -48,13 +48,13 @@ void ast_list_append(AstNodeList_t** list, AstNode_t* node){
         (*list) = ast_new_list();
     }
 
-    // Jestli node == NULL nastavime node
+    // Jestli node == NULL nastavíme uzel
     if (!(*list)->node){
         (*list)->node = node;
         return;
     }
 
-    // Loopneme az na konec listu a nastavime node
+    // Projdeme až na konec seznamu a nastavíme uzel
     AstNodeList_t *cur = *list;
     while (cur->next != NULL){
         cur = cur->next;

@@ -1,8 +1,8 @@
 /**
  *
  * Súbor: ast.h
- * Autor: Julius Kundrat
- * Recenzent: Matyas Vrnak, Adam Frýdek, Ondřej Pešek
+ * Autor: Július Kundrát
+ * Recenzent: Matyáš Vrňák, Adam Frýdek, Ondřej Pešek
  * Dátum: 19.10.26
  *
  * Popis: Definuje štruktúru AST (AstNode_t s úniou dát podľa druhu uzla), zoznam uzlov,

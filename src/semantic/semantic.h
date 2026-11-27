@@ -1,11 +1,11 @@
 /**
  * 
- * File: semantic.h
- * Author: Ondřej Pešek
- * Reviewer: Július Kundrát
- * Date: 06.10.26
+ * Soubor: semantic.h
+ * Autor: Ondřej Pešek
+ * Revizor: Július Kundrát
+ * Datum: 06.10.26
  * 
- * Description: 
+ * Popis: 
  * 
  */
 

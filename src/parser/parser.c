@@ -2,7 +2,7 @@
  * 
  * Soubor: parser.c
  * Autor: Matyáš Vrňák
- * Revizori: Adam Frýdek, Ondřej Pešek, Július Kundrát
+ * Revizoři: Adam Frýdek, Ondřej Pešek, Július Kundrát
  * Datum: 06.10.26
  * 
  * Popis: Syntaktický analyzátor (parser) založený na rekurzivním sestupu. Postupně čte tokeny
@@ -38,14 +38,14 @@ static char *builtin_keywords[] = {
 
 #define BUILTIN_KEYWORDS_LEN (sizeof(builtin_keywords)/sizeof(builtin_keywords[0]))
 
-// Pomocna funkce na zkopirovani tokenu z src
+// Pomocná funkce na zkopírování tokenu z src
 static char *copy_token_string(char *src){
    char *dst = (char*)mem_alloc(strlen(src) + 1);
    strcpy(dst, src);
    return dst;
 }
 
-// Verejna funkce pro expression a pro me, nacte dalsi token do pameti
+// Veřejná funkce pro výraz a pro mě, načte další token do paměti
 bool is_function_call(Token_t *token){
    if (token->type != T_ID) {
       return false;
@@ -55,7 +55,7 @@ bool is_function_call(Token_t *token){
    return peek.type == T_LPAR;
 }
 
-// Zkontroluje bud novy nebo stary token a jestli hodnota sedi vrati OK a dovoly zmenit token
+// Zkontroluje buď nový nebo starý token a jestli hodnota sedí vrátí OK a dovolí změnit token
 static int check_consume_or_skip(TokenType_t token_type, parser_context_t *ctx){
    if (ctx->can_change){
       ctx->can_change = false;
@@ -71,10 +71,10 @@ static int check_consume_or_skip(TokenType_t token_type, parser_context_t *ctx){
    }
 }
 
-// Nacte a zkontroluje token, jestli sedi projde, jestli ne vyhodi chybu a skonci program
+// Načte a zkontroluje token, jestli sedí projde, jestli ne vyhodí chybu a skončí program
 static void check_and_consume(TokenType_t token_type, parser_context_t *ctx, char* msg){
 
-   // Jestli jsme uz nacetli token s consume_or_skip a nesedel, je nacteny v pameti
+   // Jestli jsme už načetli token s consume_or_skip a nesedel, je načtený v paměti
    if (ctx->can_change){
       get_token(&ctx->token);
    }
@@ -87,7 +87,7 @@ static void check_and_consume(TokenType_t token_type, parser_context_t *ctx, cha
    }
 }
 
-// Wrapper na parse_expression funkci at nemusi porad volat get_token a ukonci program pokud nenacte zadny expression
+// Obal pro funkci parse_expression ať nemusí pořád volat get_token a ukončí program pokud nenačte žádný výraz
 static AstNode_t *parse_expression_wrap(parser_context_t *ctx) {
     if (ctx->can_change) {
         get_token(&ctx->token);
@@ -131,23 +131,23 @@ static void parse_type(DataType_t *type, parser_context_t *ctx, char* msg){
    }
 }
 
-// Pomocna funkce na zjisteni jestli po carce nasleduje dalsi item, nebo ne
-// Pokud ano vrati true a nacteny token
-// Pokud ne, tak vrati false a zkonzumuje zavorku
+// Pomocná funkce na zjištění jestli po čárce následuje další položka, nebo ne
+// Pokud ano vrátí true a načtený token
+// Pokud ne, tak vrátí false a zkonzumuje závorku
 static bool has_next_item(parser_context_t *ctx){
    if (check_consume_or_skip(T_COMMA, ctx) == OK) {
       int comma_y = ctx->token.pos_y;
 
-      // Po carce zkontrolujeme, jestli neni koncova carka pred ')' na novem radku
+      // Po čárce zkontrolujeme, jestli není koncová čárka před ')' na novém řádku
       if (check_consume_or_skip(T_RPAR, ctx) == OK) {
          if (ctx->token.pos_y > comma_y) {
-            return false; // platna koncova carka, ')' je zkonzumovana
+            return false; // platná koncová čárka, ')' je zkonzumována
          }
          error_exit(ctx->token.pos_y, ctx->token.pos_x,
                     "trailing comma requires newline before ')'", ERR_SYNTAX);
       }
       
-      // Nebyla zavorka, takze vracime nacteny token
+      // Nebyla závorka, takže vracíme načtený token
       return true;
    }
 
@@ -170,7 +170,7 @@ static AstNode_t *parse_var_declaration(parser_context_t *ctx){
 
    decl_node->data.decl.name = copy_token_string(ctx->token.token_string);
 
-   // Jestli existue [ : typ ], nacteme typ
+   // Jestli existuje [ : typ ], načteme typ
    if (check_consume_or_skip(T_COL, ctx) == OK){
       parse_type(&decl_node->data.decl.decl_type, ctx, "expected type after ':'");
    } else{
@@ -194,7 +194,7 @@ static AstNode_t* parse_if_statement(parser_context_t *ctx){
 
    AstNode_t* condition_node = parse_expression_wrap(ctx);
 
-   // Expression konci s tim ze nacte token "then", mi si ho jenom zkontrolujeme
+   // Výraz končí s tím že načte token "then", my si ho jenom zkontrolujeme
    check_and_consume(T_THEN, ctx, "expected 'then'");
 
    check_and_consume(T_EOL, ctx, "expected end of line");
@@ -223,9 +223,7 @@ static AstNode_t* parse_if_statement(parser_context_t *ctx){
    if_node->data.if_stmt.condition = condition_node;
    if_node->data.if_stmt.then_block = if_block;
    if_node->data.if_stmt.else_block = else_block;
-
-   //check_and_consume(T_EOL, ctx, "expected end of line");
-
+   
    return if_node;
 }
 
@@ -236,7 +234,7 @@ static AstNode_t* parse_while(parser_context_t *ctx){
 
    AstNode_t* condition_node = parse_expression_wrap(ctx);
 
-   // Expression konci s tim ze nacte token "do", mi si ho jenom zkontrolujeme
+   // Výraz končí s tím že načte token "do", my si ho jenom zkontrolujeme
    check_and_consume(T_DO, ctx, "expected 'do'");
 
    check_and_consume(T_EOL, ctx, "expected end of line");
@@ -249,8 +247,6 @@ static AstNode_t* parse_while(parser_context_t *ctx){
 
    while_node->data.while_stmt.condition = condition_node;
    while_node->data.while_stmt.body_block = while_block;
-
-   //check_and_consume(T_EOL, ctx, "expected end of line");
 
    return while_node;
 }
@@ -282,7 +278,7 @@ static Builtin_t parse_builtin_type(char *func_name){
 }
 
 static void parse_func_call_args(AstNodeList_t **args_out, parser_context_t *ctx){
-   // Jestli mame levou zavorku tak projdeme vsechny parametry dokud netrefime pravou
+   // Jestli máme levou závorku tak projdeme všechny parametry dokud netrefíme pravou
    check_and_consume(T_LPAR, ctx, "expected '(' after function name");
    if( check_consume_or_skip(T_RPAR, ctx) == OK){
       return;
@@ -305,21 +301,16 @@ static AstNode_t *parse_function_call(parser_context_t *ctx){
 
    func_node->data.func_call.builtin_type = parse_builtin_type(func_node->data.func_call.func_name);
 
-   // TODO EOL
-
    return func_node;
 }
 
-// Verejna funkce pro expression
+// Veřejná funkce pro výraz
 AstNode_t *parse_function_call_wrap(Token_t *token) {
    parser_context_t local_ctx = {0};
-   local_ctx.token = *token;      // T_ID uz prislo z expression.c
-   local_ctx.can_change = false;  // parse_function_call pouzije toto T_ID
+   local_ctx.token = *token;      // T_ID už přišlo z expression.c
+   local_ctx.can_change = false;  // parse_function_call použije toto T_ID
 
    AstNode_t *call_node = parse_function_call(&local_ctx);
-
-   // Preskocime ')' a nechame ho pracovat
-   // get_token(token); Expression to poresi
 
    return call_node;
 }
@@ -334,12 +325,12 @@ static AstNode_t *parse_return(parser_context_t *ctx){
       return ret_node;
    }
 
-   // Mame nacteny token z check_consume_or_skip callu z predtim, zavolame rovnout 
+   // Máme načtený token z check_consume_or_skip volání z předtím, zavoláme rovnou 
    AstNode_t *return_expr = parse_expression_wrap(ctx);
 
    ret_node->data.ret_stmt.expr = return_expr;
 
-   // Expression vraci uz nacteny token a z check and consume
+   // Výraz vrací už načtený token a z check and consume
    check_and_consume(T_EOL, ctx, "expected end of line");
 
    return ret_node;
@@ -347,7 +338,7 @@ static AstNode_t *parse_return(parser_context_t *ctx){
 
 static AstNode_t* parse_block(parser_context_t *ctx){
    AstNode_t *block_node = ast_new_node(AST_BLOCK, 0, 0); // pozice bloku je jedno
-   bool has_stmt = false; // Pro pripad prazdneho bloku
+   bool has_stmt = false; // Pro případ prázdného bloku
 
    while (1){
       if (check_consume_or_skip(T_DEDENT, ctx) == OK){
@@ -357,16 +348,16 @@ static AstNode_t* parse_block(parser_context_t *ctx){
          return block_node;
       }
 
-      // Muzeme znovu pouzit token z kontextu, protoze jestli jsme se dostali az sem, tak je nacteny
+      // Můžeme znovu použít token z kontextu, protože jestli jsme se dostali až sem, tak je načtený
       switch (ctx->token.type){
-         // variable declaration
+         // deklarace proměnné
          case T_VAL:
          case T_VAR:{
             AstNode_t *decl_node = parse_var_declaration(ctx);
             ast_list_append(&block_node->data.block.statements, decl_node);
          } break;
 
-         // assignment, function calls nebo standalone expression
+         // přiřazení, volání funkcí nebo samostatný výraz
          case T_ID:{
             peek_token(&ctx->peek_token);
 
@@ -418,12 +409,12 @@ static AstNode_t* parse_block(parser_context_t *ctx){
       }
 
       has_stmt = true;
-      ctx->can_change = true; // Musime dovolit cteni dalsiho tokenu, kdyby bylo zamknute z predchozich pokusu
+      ctx->can_change = true; // Musíme dovolit čtení dalšího tokenu, kdyby bylo zamknuté z předchozích pokusů
    }
 }
 
 static void parse_func_args(AstNodeList_t **args_out, parser_context_t *ctx){
-   // Jestli mame levou zavorku, tak budeme loopovat skrz parametry nez dostaneme pravou
+   // Jestli máme levou závorku, tak budeme procházet parametry než dostaneme pravou
    check_and_consume(T_LPAR, ctx, "expected '(' after function name");
    if (check_consume_or_skip(T_RPAR, ctx) == OK){
       return;
@@ -445,7 +436,7 @@ static void parse_func_args(AstNodeList_t **args_out, parser_context_t *ctx){
 static void parse_function(AstNode_t *out_node, parser_context_t *ctx){
    check_and_consume(T_ID, ctx, "expected function name");
 
-   // Nastavit jmeno funkce
+   // Nastavit jméno funkce
    out_node->data.function.name = copy_token_string(ctx->token.token_string);
 
    parse_func_args(&out_node->data.function.params, ctx);
@@ -460,7 +451,7 @@ static void parse_function(AstNode_t *out_node, parser_context_t *ctx){
 
    check_and_consume(T_ASS, ctx, "expected assignment operator");
 
-   // Zkontrolujeme jak to pokracuje a jestli to neni novy radek je to expression za rovna se
+   // Zkontrolujeme jak to pokračuje a jestli to není nový řádek je to výraz za rovná se
    peek_token(&ctx->peek_token);
    if (ctx->peek_token.type != T_EOL){
       block = ast_new_node(AST_BLOCK, 0, 0);
@@ -478,7 +469,7 @@ static void parse_function(AstNode_t *out_node, parser_context_t *ctx){
 }
 
 static void parse_top(AstNode_t* program_tree, parser_context_t *ctx){
-   // Loopujeme programem nez narazime na EOF
+   // Procházíme programem než narazíme na EOF
    while (1){
       if (check_consume_or_skip(T_EOF, ctx) == OK){
          return;
@@ -492,9 +483,9 @@ static void parse_top(AstNode_t* program_tree, parser_context_t *ctx){
             ast_list_append(&program_tree->data.program.funcs, func_node);
          } break;
          case T_MAIN:{
-            check_and_consume(T_MAIN, ctx, "expected 'main' keyword"); // jenom aby jsme vycistili token pro dalsi praci s nim
-            check_consume_or_skip(T_EOL, ctx); // Musime preskocit EOL z lexeru
-            check_and_consume(T_DEF, ctx, "expected 'def' keyword"); // Jestli byl main, musime se taky zbavit DEF jak v predchozim case
+            check_and_consume(T_MAIN, ctx, "expected 'main' keyword"); // jenom aby jsme vyčistili token pro další práci s ním
+            check_consume_or_skip(T_EOL, ctx); // Musíme přeskočit EOL z lexeru
+            check_and_consume(T_DEF, ctx, "expected 'def' keyword"); // Jestli byl main, musíme se taky zbavit DEF jak v předchozím case
             AstNode_t *func_node = ast_new_node(AST_FUNCTION, ctx->token.pos_x, ctx->token.pos_y);
             func_node->data.function.is_main = true;
             parse_function(func_node, ctx);

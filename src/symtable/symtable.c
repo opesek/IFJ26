@@ -1,14 +1,14 @@
 /**
  * 
- * File: symtable.c
- * Author: Július Kundrát
- * Reviewer: Ondřej Pešek
- * Date: 06.10.26
+ * Soubor: symtable.c
+ * Autor: Július Kundrát
+ * Revizor: Ondřej Pešek
+ * Datum: 06.10.26
  * 
- * Description: This program defines all ScopeStack API functions that are being called by "semantic.c" alongside with helper functions
- * that operate the AVL Tree (Symtable) and the ScopeStack.
- * The core hierarchy includes ScopeStack, ScopeStackFrame, AVLNode. ScopeStack contains multiple ScopeStackFrames (scopes in the code) and each frame
- * contains a pointer to a next frame and a AVL Tree root (Symtable root). AVLNode has the SymbolData as its contents, which is defined in the "symtable.h"
+ * Popis: Tento program definuje všechny funkce API ScopeStack, které volá "semantic.c", spolu s pomocnými funkcemi
+ * které obsluhují AVL strom (Symtable) a ScopeStack.
+ * Hlavní hierarchie zahrnuje ScopeStack, ScopeStackFrame, AVLNode. ScopeStack obsahuje více ScopeStackFrame (rozsahů v kódu) a každý rámec
+ * obsahuje ukazatel na další rámec a kořen AVL stromu (kořen Symtable). AVLNode má jako svůj obsah SymbolData, které je definováno v "symtable.h"
  * 
  */
 
@@ -44,13 +44,13 @@ static int get_height(AVLNode_t* node){
     return node->height;
 }
 
-// recursively updates node's height
+// rekurzivně aktualizuje výšku uzlu
 static void update_height(AVLNode_t* node){
     if (!node) return;
     node->height = 1 + max_int(get_height(node->left), get_height(node->right));
 }
 
-// >0 : left-heavy, <0 : right-heavy, 0 : balanced
+// >0 : těžší vlevo, <0 : těžší vpravo, 0 : vyvážený
 static int get_balance_factor(AVLNode_t* node){
     if (!node) return 0;
     return get_height(node->left) - get_height(node->right);
@@ -88,27 +88,27 @@ static AVLNode_t* balance_tree(AVLNode_t* root) {
     update_height(root);
     int root_factor = get_balance_factor(root);
 
-    // Left heavy
+    // Těžší vlevo
     if (root_factor > 1) {
-        // Left-Right
+        // Vlevo-vpravo
         if (get_balance_factor(root->left) < 0) {
             root->left = rotate_left(root->left);
         }
-        // Left-Left
+        // Vlevo-vlevo
         return rotate_right(root);
     }
 
-    // Right heavy
+    // Těžší vpravo
     if (root_factor < -1) {
-        // Right-Left
+        // Vpravo-vlevo
         if (get_balance_factor(root->right) > 0) {
             root->right = rotate_right(root->right);
         }
-        // Right-Right
+        // Vpravo-vpravo
         return rotate_left(root);
     }
 
-    // Already balanced
+    // Již vyvážený
     return root;
 }
 
@@ -121,10 +121,10 @@ static AVLNode_t* create_node(const SymbolData_t* data){
     return node;
 }
 
-// Traverse recursively, create node at the correct spot, balance tree
+// Rekurzivně projdeme strom, vytvoříme uzel na správném místě, vyvážíme strom
 static AVLNode_t* insert_recursive(AVLNode_t* node, const SymbolData_t* data, bool* was_inserted){
 
-    // Correct spot, create a node
+    // Správné místo, vytvoříme uzel
     if (!node){
         *was_inserted = true;
         return create_node(data);
@@ -143,14 +143,14 @@ static AVLNode_t* insert_recursive(AVLNode_t* node, const SymbolData_t* data, bo
         return node;
     }
 
-    // balance tree is node was inserted, skip balancing otherwise
+    // vyvážíme strom pokud byl uzel vložen, jinak vyvažování přeskočíme
     if(*was_inserted){
         return balance_tree(node);
     }
     else return node;
 }
 
-// Takes double-pointer to make rotations at the root possible
+// Bere dvojitý ukazatel, aby byly možné rotace v kořeni
 static bool symtable_insert(AVLNode_t** root, SymbolData_t* data){
     if (!root || !data || !data->key) return false;
 
@@ -160,7 +160,7 @@ static bool symtable_insert(AVLNode_t** root, SymbolData_t* data){
     return was_inserted;
 }
 
-// Traverses AVL tree and returns SymbolData of the key or returns NULL if key is not found
+// Prochází AVL strom a vrací SymbolData klíče, nebo vrací NULL pokud klíč nebyl nalezen
 static SymbolData_t* symtable_search(AVLNode_t* root, const char* key){
     if(!root || !key) return NULL;
 
@@ -183,11 +183,11 @@ static SymbolData_t* symtable_search(AVLNode_t* root, const char* key){
     return NULL;
 }
 
-// Frees all nodes inside the AVL tree (Symtable)
+// Uvolní všechny uzly uvnitř AVL stromu (Symtable)
 static void symtable_free(AVLNode_t* root){
     if(!root) return;
 
-    // Post order
+    // Postorder
     symtable_free(root->left);
     symtable_free(root->right);
 
@@ -199,7 +199,7 @@ static void symtable_free(AVLNode_t* root){
 }
 
 
-// -----ScopeStack API Functions-----
+// -----Funkce API ScopeStack-----
 
 
 ScopeStack_t* scopestack_init(void){
@@ -234,14 +234,14 @@ bool scopestack_insert(ScopeStack_t* stack, SymbolData_t* data){
     return symtable_insert(&stack->head->symtable, data);
 }
 
-// Searches symtables of all frames
+// Prohledává symtable všech rámců
 SymbolData_t* scopestack_lookup(ScopeStack_t* stack, const char* key){
     if (!stack || !stack->head) return NULL;
 
     ScopeStackFrame_t* scope_frame = stack->head;
     SymbolData_t* data = NULL;
 
-    // Cycles every frame in the stack and perform search in it
+    // Projde každý rámec v zásobníku a provede v něm vyhledávání
     while(scope_frame){
         data = symtable_search(scope_frame->symtable, key);
         if(data) break;
@@ -251,7 +251,7 @@ SymbolData_t* scopestack_lookup(ScopeStack_t* stack, const char* key){
     return data;
 }
 
-// Searches symtable in the head frame
+// Prohledává symtable ve vrchním rámci
 SymbolData_t* scopestack_lookup_current(ScopeStack_t* stack, const char* key){
     if (!stack || !stack->head) return NULL;
     

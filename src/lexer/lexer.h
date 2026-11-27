@@ -1,11 +1,11 @@
 /**
  * 
- * File: lexer.h
- * Author: Adam Frýdek
- * Reviewer: Matyáš Vrňák
- * Date: 12.10.26
+ * Soubor: lexer.h
+ * Autor: Adam Frýdek
+ * Revizor: Matyáš Vrňák
+ * Datum: 12.10.26
  * 
- * Description: Rozhraní lexikálního analyzátoru. Deklaruje funkce pro inicializaci lexeru
+ * Popis: Rozhraní lexikálního analyzátoru. Deklaruje funkce pro inicializaci lexeru
  * a získávání tokenů.
  * 
  */
@@ -15,19 +15,19 @@
 
 #include "token.h"
 
-/// @brief Loads the whole source code to the memory
-/// @param fname Path to the source file, or NULL to read from stdin
-/// @return 0 on success, 1 on 'file not found'
+/// @brief Načte celý zdrojový kód do paměti
+/// @param fname Cesta ke zdrojovému souboru, nebo NULL pro čtení ze stdin
+/// @return 0 při úspěchu, 1 při chybě 'soubor nenalezen'
 int lexer_init(char *fname);
 
 
-/// @brief Reads next token and moves the lexer forward
-/// @param token Pointer to token struct that will be filled
+/// @brief Přečte další token a posune lexer vpřed
+/// @param token Ukazatel na strukturu tokenu, která bude vyplněna
 void get_token(Token_t *token);
 
 
-/// @brief Reads next token but lexer doesn't move
-/// @param token Pointer to token struct that will be filled
+/// @brief Přečte další token, ale lexer se neposune
+/// @param token Ukazatel na strukturu tokenu, která bude vyplněna
 void peek_token(Token_t *token);
 
 #endif

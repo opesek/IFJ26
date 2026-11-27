@@ -1,11 +1,11 @@
 /**
  * 
- * File: memory.c
- * Author: Július Kundrát
- * Reviewer: Matyáš Vrňák, Adam Frýdek, Odřej Pešek, Július Kundrát
- * Date: 19.10.26
+ * Soubor: memory.c
+ * Autor: Július Kundrát
+ * Revizoři: Matyáš Vrňák, Adam Frýdek, Odřej Pešek, Július Kundrát
+ * Datum: 19.10.26
  * 
- * Description: 
+ * Popis: 
  * 
  */
 
@@ -14,25 +14,25 @@
 #include <stdlib.h>
 #include <string.h>
 
-// Block header
+// Hlavička bloku
 typedef struct MemBlock_t {
     struct MemBlock_t *prev;
     struct MemBlock_t *next;
 } MemBlock;
 
-// Pointer to the first allocated block in Block DLL
+// Ukazatel na první alokovaný blok v obousměrném seznamu bloků
 static MemBlock *head = NULL;
 
 
 void *mem_alloc(size_t size) {
 
-    // Allocate memory for the block header and the requested size
+    // Alokujeme paměť pro hlavičku bloku a požadovanou velikost
     MemBlock *block = calloc(1, sizeof(MemBlock) + size);
     if (block == NULL) {
         error_exit(-1, -1, "Memory Allocation Failed", ERR_INTERNAL);
     }
 
-    // Link the new block at the start of the DLL
+    // Připojíme nový blok na začátek seznamu
     block->prev = NULL;
     block->next = head;
     if (head != NULL) {
@@ -40,7 +40,7 @@ void *mem_alloc(size_t size) {
     }
     head = block;
 
-    return (void *)(block + 1); // Get data pointer
+    return (void *)(block + 1); // Získáme ukazatel na data
 }
 
 void *mem_realloc(void *ptr, size_t new_size) {
@@ -48,10 +48,10 @@ void *mem_realloc(void *ptr, size_t new_size) {
         return mem_alloc(new_size);
     }
 
-    // Get header pointer
+    // Získáme ukazatel na hlavičku
     MemBlock *old_block = ((MemBlock *)ptr) - 1;
 
-    // Unlink old block from DLL
+    // Odpojíme starý blok ze seznamu
     if (old_block->prev != NULL) {
         old_block->prev->next = old_block->next;
     } else {
@@ -63,7 +63,7 @@ void *mem_realloc(void *ptr, size_t new_size) {
 
     MemBlock *new_block = realloc(old_block, sizeof(MemBlock) + new_size);
     if (new_block == NULL) {
-        // Link old block back to ensure proper cleanup
+        // Připojíme starý blok zpět, aby bylo zajištěno správné uvolnění
         old_block->prev = NULL;
         old_block->next = head;
         if (head != NULL) head->prev = old_block;
@@ -71,7 +71,7 @@ void *mem_realloc(void *ptr, size_t new_size) {
         error_exit(-1, -1, "Memory Allocation Failed", ERR_INTERNAL);
     }
 
-    // Link new block at the start of DLL
+    // Připojíme nový blok na začátek seznamu
     new_block->prev = NULL;
     new_block->next = head;
     if (head != NULL) {
@@ -79,7 +79,7 @@ void *mem_realloc(void *ptr, size_t new_size) {
     }
     head = new_block;
 
-    return (void *)(new_block + 1); // Get data pointer
+    return (void *)(new_block + 1); // Získáme ukazatel na data
 }
 
 void mem_free(void* ptr){
@@ -87,7 +87,7 @@ void mem_free(void* ptr){
 
     MemBlock* block = ((MemBlock*)ptr)-1;
     
-    // Link remaining blocks in DLL
+    // Propojíme zbývající bloky v seznamu
     if(block->prev != NULL){
         block->prev->next = block->next;
     } else {
@@ -104,7 +104,7 @@ void mem_cleanup(void){
 
     MemBlock* current = head;
 
-    // Free all blocks in DLL
+    // Uvolníme všechny bloky v seznamu
     while(current != NULL){
         MemBlock* next = current->next;
         free(current);

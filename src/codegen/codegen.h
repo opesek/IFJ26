@@ -1,8 +1,8 @@
 /**
  *
  * Súbor: codegen.h
- * Autor: Julius Kundrat
- * Recenzenti: Matyas Vrnak, Adam Frydek, Ondra Pesek
+ * Autor: Július Kundrát
+ * Recenzenti: Matyáš Vrňák, Adam Frýdek, Ondra Pešek
  * Dátum: 06.10.26
  *
  * Popis: Deklaruje funkciu generate_code, ktorá slúži ako vstupný bod generovania kódu z AST

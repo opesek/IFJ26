@@ -1,11 +1,11 @@
 /**
  *
- * File: semantic.c
- * Author: Ondřej Pešek
- * Reviewer: Július Kundrát
- * Date: 06.10.26
+ * Soubor: semantic.c
+ * Autor: Ondřej Pešek
+ * Revizor: Július Kundrát
+ * Datum: 06.10.26
  *
- * Description: Tento soubor obsahuje funkce pro sémantickou kontrolu AST vytvořeného
+ * Popis: Tento soubor obsahuje funkce pro sémantickou kontrolu AST vytvořeného
  * parserem. Kontroluje deklarace, přiřazení, výrazy, definice funkcí a jejich
  * volání. Ověřuje například, zda jsou proměnné a funkce správně definované
  * a zda si datové typy odpovídají. K tomu používá rozhraní ScopeStack a
@@ -68,7 +68,7 @@ void semantic_check_statement(AstNode_t *node, ScopeStack_t *scopes, ScopeStack_
 // Parametry a registrace funkcí
 //
 
-// Projde seznam parametrů a vratí jejich počet
+// Projde seznam parametrů a vrátí jejich počet
 size_t semantic_parametr_count(AstNodeList_t *params)
 {
    size_t count = 0;
@@ -182,7 +182,7 @@ static void semantic_register_functions(AstNodeList_t *functions, ScopeStack_t *
    while (current)
    {
       AstNode_t *function = current->node;
-      // Overeni uzlu funkce
+      // Ověření uzlu funkce
       if (!function)
       {
          error_exit(-1, -1, "missing function node", ERR_INTERNAL);
@@ -192,7 +192,7 @@ static void semantic_register_functions(AstNodeList_t *functions, ScopeStack_t *
          error_exit(function->y, function->x, "expected function node", ERR_INTERNAL);
       }
 
-      // Ziskani a kontrola jmena
+      // Získání a kontrola jména
       char *name = function->data.function.name;
 
       if (!name)
@@ -200,17 +200,17 @@ static void semantic_register_functions(AstNodeList_t *functions, ScopeStack_t *
          error_exit(function->y, -1, "function name missing", ERR_INTERNAL);
       }
 
-      // Priprava zaznamu o funkci
+      // Příprava záznamu o funkci
       SymbolData_t symbol = {0};
       symbol.kind = SYM_FUNC;
       symbol.as.func.is_defined = true;
       symbol.key = name;
       symbol.data_type = function->data.function.ret_type;
       symbol.as.func.func_ast_node = function;
-      // Pocet parametru
+      // Počet parametrů
       symbol.as.func.param_count = semantic_parametr_count(function->data.function.params);
 
-      // Pamet pro pole typu parametru
+      // Paměť pro pole typů parametrů
       if (symbol.as.func.param_count > 0)
       {
          symbol.as.func.param_types = mem_alloc(symbol.as.func.param_count * (sizeof(DataType_t)));
@@ -223,7 +223,7 @@ static void semantic_register_functions(AstNodeList_t *functions, ScopeStack_t *
          symbol.as.func.param_types[i] = semantic_type(param->node);
          param = param->next;
       }
-      // lozeni pripraveneho zaznamu do tabulky
+      // Vložení připraveného záznamu do tabulky
       if (!scopestack_insert(table, &symbol))
       {
          error_exit(function->y, -1, "redefinition of a function", ERR_SEM_REDEF);
@@ -233,7 +233,7 @@ static void semantic_register_functions(AstNodeList_t *functions, ScopeStack_t *
    }
 }
 
-// Overi existenci funkce @main
+// Ověří existenci funkce @main
 AstNode_t *semantic_check_main(AstNodeList_t *function)
 {
    size_t main_count = 0;
@@ -427,7 +427,7 @@ void semantic_analyze(AstNode_t *program_root)
 // Datové typy kompatibilita a implicitní konverze
 //
 
-// Vrati typ literalu
+// Vrátí typ literálu
 static DataType_t semantic_AST_to_sem_type(AstNode_t *node)
 {
    if (node == NULL)
@@ -479,7 +479,7 @@ bool semantic_can_assign(DataType_t target, DataType_t source)
       return false;
    }
 }
-// Zjisti zda je typ čiselny
+// Zjistí zda je typ číselný
 bool semantic_is_numeric(DataType_t target)
 {
    if (target == DT_INT || target == DT_DOUBLE)
@@ -491,7 +491,7 @@ bool semantic_is_numeric(DataType_t target)
       return false;
    }
 }
-// Overi typ pro unarni minus
+// Ověří typ pro unární minus
 DataType_t semantic_minus_type(DataType_t operand)
 {
    if (semantic_is_numeric(operand) == true)
@@ -504,7 +504,7 @@ DataType_t semantic_minus_type(DataType_t operand)
    }
 }
 
-// Urči výsledny typ operace se dvěma ciselnymi operandy
+// Určí výsledný typ operace se dvěma číselnými operandy
 DataType_t semantic_numeric_result(DataType_t left, DataType_t right)
 {
    if (semantic_is_numeric(left) == true && semantic_is_numeric(right) == true)
@@ -551,7 +551,7 @@ bool semantic_equality(DataType_t left, DataType_t right)
    }
    return left == right;
 }
-// Obali vyraz uzlem pro prevod z Int na Double.
+// Obalí výraz uzlem pro převod z Int na Double.
 AstNode_t *semantic_int_to_double(AstNode_t *expression)
 {
    AstNode_t *conversion = ast_new_node(AST_INT2FLOAT, expression->x, expression->y);
@@ -565,13 +565,13 @@ AstNode_t *semantic_int_to_double(AstNode_t *expression)
 // Binární a unární operátory
 //
 
-// Zjistí typy obou operandu a podle operatoru určí typ vysledku
+// Zjistí typy obou operandů a podle operátoru určí typ výsledku
 DataType_t semantic_check_binary(AstNode_t *node, ScopeStack_t *scopes, ScopeStack_t *global_func_table)
 {
    DataType_t left_type = semantic_expression(node->data.expr.left, scopes, global_func_table);
    DataType_t right_type = semantic_expression(node->data.expr.right, scopes, global_func_table);
 
-   // Pokud je jeden operand Int a druhy Double prevedeme Int na Double
+   // Pokud je jeden operand Int a druhý Double převedeme Int na Double
    if (left_type == DT_INT && right_type == DT_DOUBLE)
    {
       node->data.expr.left = semantic_int_to_double(node->data.expr.left);
@@ -683,7 +683,7 @@ DataType_t semantic_unary_check(AstNode_t *node, ScopeStack_t *scopes, ScopeStac
 // Odkazy na proměnné, volání funkcí a vyhodnocení typů výrazů
 //
 
-// Vyhleda promennou a vrati jeji typ napr. typ x ve vyrazu x + 1.
+// Vyhledá proměnnou a vrátí její typ např. typ x ve výrazu x + 1.
 DataType_t semantic_changing_type(AstNode_t *node, ScopeStack_t *scopes)
 {
    char *name = node->data.var_reference.name;
@@ -813,7 +813,7 @@ static DataType_t semantic_member_call(AstNode_t *node, ScopeStack_t *scopes, Sc
    return DT_UNKNOWN;
 }
 
-// Overi existenci funkce pocet a typy argumentu a vrati navratovy typ
+// Ověří existenci funkce počet a typy argumentů a vrátí návratový typ
 DataType_t semantic_function_call(AstNode_t *node, ScopeStack_t *scopes, ScopeStack_t *global_func_table)
 {
    if (!node || !scopes || !global_func_table)
@@ -899,7 +899,7 @@ DataType_t semantic_function_call(AstNode_t *node, ScopeStack_t *scopes, ScopeSt
 
    semantic_record_function_call(function);
 
-   // Volaná funkce nesmí vudět lokální proměnné volajícího
+   // Volaná funkce nesmí vidět lokální proměnné volajícího
    ScopeStack_t *function_scopes = scopestack_init();
 
    // Kontrola těla odvodí návratový typ a ověří případnou rekurzi
@@ -916,7 +916,7 @@ DataType_t semantic_function_call(AstNode_t *node, ScopeStack_t *scopes, ScopeSt
    return symbol->data_type;
 }
 
-// Podle druhu vyrazu zavola odpovídajici kontrolu a vrati jeho typ
+// Podle druhu výrazu zavolá odpovídající kontrolu a vrátí jeho typ
 DataType_t semantic_expression(AstNode_t *node, ScopeStack_t *scopes, ScopeStack_t *global_func_table)
 {
    if (!node)
@@ -1003,14 +1003,14 @@ void semantic_check_declaration(AstNode_t *node, ScopeStack_t *scopes, ScopeStac
 
       error_exit(node->y, -1, "incompatible assignment type", ERR_SEM_TYPE);
    }
-   // Když promena očekava double tak prevede celočíselný výraz
+   // Když proměnná očekává double tak převede celočíselný výraz
    if (target == DT_DOUBLE && source == DT_INT)
    {
       node->data.decl.init_expr = semantic_int_to_double(expression);
    }
-   // Uloži vysledný typ proměné do AST
+   // Uloží výsledný typ proměnné do AST
    node->data.decl.decl_type = target;
-   // Připrava zaznamu o promenne.
+   // Příprava záznamu o proměnné.
    SymbolData_t symbol = {0};
    symbol.kind = SYM_VAR;
    symbol.key = node->data.decl.name;
@@ -1025,7 +1025,7 @@ void semantic_check_declaration(AstNode_t *node, ScopeStack_t *scopes, ScopeStac
       error_exit(node->y, -1, "redefinition of a variable in active scope", ERR_SEM_REDEF);
    }
 }
-// Zkontroluje přiřazení nové hodnoty do existujici proměnne
+// Zkontroluje přiřazení nové hodnoty do existující proměnné
 void semantic_check_variable_assignment(AstNode_t *node, ScopeStack_t *scopes, ScopeStack_t *global_func_table)
 {
    char *name = node->data.assign.name;
@@ -1062,7 +1062,7 @@ void semantic_check_variable_assignment(AstNode_t *node, ScopeStack_t *scopes, S
 // Příkazy, bloky a řízení toku
 //
 
-// Postupne zkontroluje prikazy v seznamu, rozsah uz musi existovat
+// Postupně zkontroluje příkazy v seznamu, rozsah už musí existovat
 void semantic_check_statements(AstNodeList_t *current, ScopeStack_t *scopes, ScopeStack_t *global_func_table, DataType_t return_type)
 {
    while (current)
@@ -1115,7 +1115,7 @@ void semantic_if_check(AstNode_t *node, ScopeStack_t *scopes, ScopeStack_t *glob
    }
 }
 
-// Kontroluje podmínku while a jeho telo
+// Kontroluje podmínku while a jeho tělo
 void semantic_while_check(AstNode_t *node, ScopeStack_t *scopes, ScopeStack_t *global_func_table, DataType_t return_type)
 {
    AstNode_t *condition = node->data.while_stmt.condition;
@@ -1128,7 +1128,7 @@ void semantic_while_check(AstNode_t *node, ScopeStack_t *scopes, ScopeStack_t *g
    semantic_check_block(node->data.while_stmt.body_block, scopes, global_func_table, return_type);
 }
 
-// Zkontroluje typ vyrazu vraceneho prikazem return
+// Zkontroluje typ výrazu vráceného příkazem return
 void semantic_check_return(AstNode_t *node, ScopeStack_t *scopes, ScopeStack_t *global_func_table, DataType_t return_type)
 {
    if (!node || !scopes || !global_func_table)
@@ -1136,14 +1136,14 @@ void semantic_check_return(AstNode_t *node, ScopeStack_t *scopes, ScopeStack_t *
       error_exit(-1, -1, "return or scope stack is missing", ERR_INTERNAL);
    }
 
-   // Funkce obsahujici return musi mit uvedeny navratovy typ
+   // Funkce obsahující return musí mít uvedený návratový typ
    if (return_type == DT_UNKNOWN)
    {
       error_exit(node->y, node->x, "function with return has to have a return datatype", ERR_SEM_TYPE);
    }
 
    AstNode_t *expression = node->data.ret_stmt.expr;
-   // Return bez vyrazu muze byt jen u Unit
+   // Return bez výrazu může být jen u Unit
    if (!expression)
    {
       if (return_type != DT_UNIT)
@@ -1154,7 +1154,7 @@ void semantic_check_return(AstNode_t *node, ScopeStack_t *scopes, ScopeStack_t *
    }
    DataType_t source = semantic_expression(expression, scopes, global_func_table);
 
-   if (return_type == DT_UNIT) // U funkce s explicitnim typem Unit se hodnota zahodi
+   if (return_type == DT_UNIT) // U funkce s explicitním typem Unit se hodnota zahodí
    {
       return;
    }
@@ -1482,13 +1482,13 @@ void semantic_check_function(AstNode_t *node, ScopeStack_t *scopes, ScopeStack_t
          error_exit(node->y, node->x, "cannot determine function result type", ERR_SEM_TYPE);
       }
 
-      if (target == DT_UNKNOWN) // result_type is known here
+      if (target == DT_UNKNOWN) // result_type je zde známý
       {
          semantic_set_return_type(node, result_type, global_func_table);
          target = result_type;
       }
 
-      if (target != DT_UNIT) // explicit Unit discards the value
+      if (target != DT_UNIT) // explicitní Unit zahodí hodnotu
       {
          if (!semantic_can_assign(target, result_type))
             error_exit(node->y, node->x, "incompatible function result type", ERR_SEM_TYPE);

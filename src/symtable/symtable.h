@@ -1,11 +1,11 @@
 /**
  * 
- * File: symtable.h
- * Author: Július Kundrát
- * Reviewer: Ondřej Pešek
- * Date: 06.10.26
+ * Soubor: symtable.h
+ * Autor: Július Kundrát
+ * Revizor: Ondřej Pešek
+ * Datum: 06.10.26
  * 
- * Description: This program declares SymbolData struct and all ScopeStack API functions. These functions are called by "semantic.c"
+ * Popis: Tento program deklaruje strukturu SymbolData a všechny funkce API ScopeStack. Tyto funkce volá "semantic.c"
  * 
  */
 
@@ -44,40 +44,40 @@ typedef struct SymbolData {
 typedef struct ScopeStack ScopeStack_t;
 
 
-///-----ScopeStack functions-----
+///-----Funkce ScopeStack-----
 
-/// @brief Initializes a new scope stack
-/// @return Pointer to the initialized scope stack
+/// @brief Inicializuje nový zásobník rozsahů
+/// @return Ukazatel na inicializovaný zásobník rozsahů
 ScopeStack_t* scopestack_init(void);
 
-/// @brief Pushes a new scope onto the stack
-/// @param stack Pointer to the scope stack
+/// @brief Vloží nový rozsah na zásobník
+/// @param stack Ukazatel na zásobník rozsahů
 void scopestack_push(ScopeStack_t* stack);
 
-/// @brief Pops the top scope from the stack
-/// @param stack Pointer to the scope stack
+/// @brief Odebere vrchní rozsah ze zásobníku
+/// @param stack Ukazatel na zásobník rozsahů
 void scopestack_pop(ScopeStack_t* stack);
 
-/// @brief Inserts a new symbol into the current scope of the stack
-/// @param stack Pointer to the scope stack
-/// @param data The data associated with the symbol
-/// @return true = symbol was inserted successfully, false = key already exists in the current scope
+/// @brief Vloží nový symbol do aktuálního rozsahu zásobníku
+/// @param stack Ukazatel na zásobník rozsahů
+/// @param data Data přiřazená k symbolu
+/// @return true = symbol byl úspěšně vložen, false = klíč již v aktuálním rozsahu existuje
 bool scopestack_insert(ScopeStack_t* stack, SymbolData_t* data);
 
-/// @brief Searches for a symbol in the scope stack
-/// @param stack Pointer to the scope stack
-/// @param key The key of the symbol to search for
-/// @return Pointer to the SymbolData if found, NULL if not found
+/// @brief Vyhledá symbol v zásobníku rozsahů
+/// @param stack Ukazatel na zásobník rozsahů
+/// @param key Klíč hledaného symbolu
+/// @return Ukazatel na SymbolData pokud byl nalezen, NULL pokud nebyl nalezen
 SymbolData_t* scopestack_lookup(ScopeStack_t* stack, const char* key);
 
-/// @brief Searches for a symbol in the current scope
-/// @param stack Pointer to the scope stack
-/// @param key The key of the symbol to search for
-/// @return Pointer to the SymbolData if found, NULL if not found
+/// @brief Vyhledá symbol v aktuálním rozsahu
+/// @param stack Ukazatel na zásobník rozsahů
+/// @param key Klíč hledaného symbolu
+/// @return Ukazatel na SymbolData pokud byl nalezen, NULL pokud nebyl nalezen
 SymbolData_t* scopestack_lookup_current(ScopeStack_t* stack, const char* key);
 
-/// @brief Frees the whole scope stack
-/// @param stack Pointer to the scope stack
+/// @brief Uvolní celý zásobník rozsahů
+/// @param stack Ukazatel na zásobník rozsahů
 void scopestack_free(ScopeStack_t* stack);
 
 #endif
